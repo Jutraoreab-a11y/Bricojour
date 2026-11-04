@@ -2,7 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sendPush } from '@/lib/push'
 import { releasePayment, settleMission } from '@/lib/payments'
-import { formatEuros } from '@/lib/money'
+import { formatEuros, loyaltyDiscount } from '@/lib/money'
 import { errorMessage, json } from '@/lib/http'
 
 /** Toutes les transitions de mission passent par ici (RPC sécurisées + effets de bord). */
@@ -53,7 +53,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         })
         if (error) throw error
         const m = await load()
-        if (m) await sendPush([m.client_id], { title: 'À valider', body: `Intervention terminée : ${formatEuros(m.labor_cents + Math.round(m.labor_cents * 0.2) + (m.material_status === 'pending' ? m.material_cents : 0))}. Vérifiez et validez.`, url: `/missions/${id}` })
+        if (m) {
+          const fee = Math.round(m.labor_cents * 0.2)
+          const { data: ml } = await admin.from('mission_loyalty').select('use_discount').eq('mission_id', id).maybeSingle()
+          const discount = ml?.use_discount ? loyaltyDiscount(m.labor_cents, fee) : 0
+          const total = m.labor_cents + fee - discount + (m.material_status === 'pending' ? m.material_cents : 0)
+          await sendPush([m.client_id], { title: 'À valider', body: `Intervention terminée : ${formatEuros(total)}. Vérifiez et validez.`, url: `/missions/${id}` })
+        }
         return json({ ok: true })
       }
       case 'validate': {

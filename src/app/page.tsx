@@ -2,6 +2,8 @@ import Link from 'next/link'
 import { APP_NAME } from '@/lib/config'
 import { getPlatformRating } from '@/lib/catalog'
 import { LEGAL_LINKS } from '@/components/LegalFooter'
+import PrelaunchBanner from '@/components/PrelaunchBanner'
+import { insuranceActive } from '@/lib/launch'
 
 // Page publique : aucune connexion requise, rendue en statique et rafraîchie toutes les 10 min.
 export const revalidate = 600
@@ -16,6 +18,7 @@ const CLIENT_BENEFITS = [
   { title: 'Pas de devis, pas de surprise', text: 'Un tarif horaire fixe, affiché avant de réserver.', Icon: TagIcon },
   { title: 'Votre argent est protégé', text: 'Le paiement est bloqué à la réservation et débité seulement après votre validation.', Icon: ShieldIcon },
   { title: 'Réparé dans la journée', text: 'Un bricoleur vérifié passe chez vous pour les petits tracas du quotidien.', Icon: ClockIcon },
+  { title: 'Des points à chaque intervention', text: '1 € payé = 1 point. Dès 100 points, −10 % sur votre prochaine intervention.', Icon: GiftIcon },
 ]
 
 const PRO_BENEFITS = [
@@ -26,9 +29,11 @@ const PRO_BENEFITS = [
 
 export default async function Landing() {
   const rating = await getPlatformRating()
+  const insured = insuranceActive()
 
   return (
     <div className="min-h-dvh bg-concrete text-ink">
+      <PrelaunchBanner />
       <header className="pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-4 px-5 lg:h-20 lg:px-10">
           <Link href="/" className="display text-xl lg:text-2xl">{APP_NAME}</Link>
@@ -56,7 +61,7 @@ export default async function Landing() {
                 { label: 'Débité après validation', Icon: ShieldIcon },
                 { label: 'Tarif fixe 25 €/h', Icon: TagIcon },
                 { label: 'Intervenants vérifiés', Icon: BadgeIcon },
-                { label: 'Assurance RC Pro', Icon: UmbrellaIcon },
+                ...(insured ? [{ label: 'Assurance RC Pro', Icon: UmbrellaIcon }] : []),
               ].map(({ label, Icon }) => (
                 <li key={label} className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3.5 py-2 text-sm font-semibold">
                   <Icon className="h-4 w-4 text-plaster" />
@@ -254,4 +259,5 @@ function BadgeIcon({ className }: IconProps) { return svg(className, <><circle c
 function UmbrellaIcon({ className }: IconProps) { return svg(className, <><path d="M3 12a9 9 0 0 1 18 0z" /><path d="M12 12v6.5a2 2 0 0 1-4 0" /></>) }
 function CoinsIcon({ className }: IconProps) { return svg(className, <><ellipse cx="9" cy="7" rx="5.5" ry="2.5" /><path d="M3.5 7v4c0 1.4 2.5 2.5 5.5 2.5s5.5-1.1 5.5-2.5V7" /><path d="M9.5 16.3c.8.1 1.6.2 2.5.2 3 0 5.5-1.1 5.5-2.5" /><path d="M3.5 11v4c0 1.4 2.5 2.5 5.5 2.5" /><path d="M17.5 10v8c0 1.4-2.5 2.5-5.5 2.5" /></>) }
 function SlidersIcon({ className }: IconProps) { return svg(className, <><path d="M5 4v16M12 4v16M19 4v16" /><circle cx="5" cy="15" r="2" fill="currentColor" /><circle cx="12" cy="8" r="2" fill="currentColor" /><circle cx="19" cy="13" r="2" fill="currentColor" /></>) }
+function GiftIcon({ className }: IconProps) { return svg(className, <><rect x="3.5" y="9" width="17" height="11" rx="1.5" /><path d="M3 9h18v3.5H3zM12 9v11" /><path d="M12 9c-1.5-3.5-5-4-5.5-2S9 9 12 9zM12 9c1.5-3.5 5-4 5.5-2S15 9 12 9z" /></>) }
 function ReceiptIcon({ className }: IconProps) { return svg(className, <><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" /><path d="M9 8h6M9 12h6M9 16h3" /></>) }

@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import Page from '@/components/Page'
 import StatusChip from '@/components/StatusChip'
+import LoyaltyCard from '@/components/LoyaltyCard'
 import { getSessionUser } from '@/lib/supabase/server'
 import type { Mission } from '@/lib/types'
 
@@ -14,6 +15,7 @@ export default async function Missions() {
     .eq('client_id', user!.id)
     .order('created_at', { ascending: false })
   const missions = (data ?? []) as unknown as Mission[]
+  const { data: points } = await supabase.rpc('loyalty_balance')
 
   return (
     <Page>
@@ -21,6 +23,7 @@ export default async function Missions() {
         <h1 className="display text-3xl">Mes demandes</h1>
         <Link href="/reserver" className="btn-small bg-hiviz">Nouvelle</Link>
       </div>
+      <LoyaltyCard points={Number(points ?? 0)} />
       {missions.length === 0 ? (
         <div className="sheet mt-6">
           <p className="font-semibold">Aucune demande pour l’instant.</p>

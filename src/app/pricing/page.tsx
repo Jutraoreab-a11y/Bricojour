@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import Page from '@/components/Page'
 import { CLIENT_FEE_LABEL, PROVIDER_FEE_LABEL } from '@/lib/config'
-import { formatEuros, marketplaceSplit } from '@/lib/money'
+import { formatEuros, loyaltyDiscount, marketplaceSplit } from '@/lib/money'
+import { insuranceActive } from '@/lib/launch'
 
 export const metadata = {
   title: 'Transparence des tarifs',
@@ -65,10 +66,18 @@ export default function Pricing() {
       </section>
 
       <section className="mt-8">
+        <h2 className="text-xl font-bold">Programme de fidélité</h2>
+        <p className="mt-2 text-[15px]">
+          Chaque euro payé sur Bricojour (hors matériel) rapporte 1 point. Dès 100 points, vous bénéficiez de 10 % de réduction sur la main-d’œuvre et les frais de service de votre prochaine intervention.
+          Sur l’exemple ci-dessus, la réduction serait de {formatEuros(loyaltyDiscount(ex.labor, ex.feeClient))}. Elle est prise en charge par Bricojour : le versement à l’intervenant ne change pas.
+        </p>
+      </section>
+
+      <section className="mt-8">
         <h2 className="text-xl font-bold">Ce que garde Bricojour</h2>
         <p className="mt-2 text-[15px]">
           Sur cet exemple, {formatEuros(ex.margin)} : les {formatEuros(ex.feeClient)} de frais côté particulier et les {formatEuros(ex.feeProvider)} de commission côté intervenant.
-          Ils financent la mise en relation, le paiement sécurisé, l’assurance et le service client. Les frais bancaires de Stripe sont pris sur cette part.
+          Ils financent la mise en relation, le paiement sécurisé{insuranceActive() ? ', l’assurance' : ''} et le service client. Les frais bancaires de Stripe sont pris sur cette part.
         </p>
       </section>
 

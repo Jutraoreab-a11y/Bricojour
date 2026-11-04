@@ -1,12 +1,14 @@
 import Link from 'next/link'
 import Page from '@/components/Page'
 import { getCategories } from '@/lib/catalog'
+import { insuranceActive } from '@/lib/launch'
 import { formatEuros } from '@/lib/money'
 
 export const metadata = { title: "Particulier" }
 
 export default async function Particulier() {
   const categories = await getCategories()
+  const insured = insuranceActive()
   const today = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }).format(new Date())
 
   return (
@@ -69,9 +71,11 @@ export default async function Particulier() {
         Vous êtes bricoleur ? <Link href="/handyman/dashboard" className="font-semibold text-plaster underline underline-offset-4">Proposer mes services</Link>
       </p>
 
-      <p className="mt-8 text-center text-xs text-mute">
+      {insured && (
+        <p className="mt-8 text-center text-xs text-mute">
         Chaque intervention est couverte par notre assurance responsabilité civile professionnelle.
       </p>
+      )}
     </Page>
   )
 }

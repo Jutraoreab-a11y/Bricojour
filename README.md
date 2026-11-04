@@ -7,7 +7,7 @@ Next.js 15 · Tailwind · Supabase (Postgres, Auth, Realtime, Storage) · Stripe
 
 1. **Supabase** : créez un projet, puis appliquez les migrations :
    `npx supabase link --project-ref <ref> && npx supabase db push`
-   (ou collez les neuf fichiers de `supabase/migrations` dans le SQL Editor, dans l’ordre).
+   (ou collez les dix fichiers de `supabase/migrations` dans le SQL Editor, dans l’ordre).
 2. **Auth Supabase** : Authentication > URL Configuration, ajoutez `https://votre-domaine/auth/callback` aux Redirect URLs.
 3. **Stripe** : activez Connect (comptes Express, pays FR). Créez deux webhooks vers `https://votre-domaine/api/stripe/webhook` :
    - « Votre compte » : `payment_intent.amount_capturable_updated`, `payment_intent.canceled`, `payment_intent.payment_failed` → `STRIPE_WEBHOOK_SECRET`
@@ -32,6 +32,18 @@ Next.js 15 · Tailwind · Supabase (Postgres, Auth, Realtime, Storage) · Stripe
 
 Les anciennes adresses (`/connexion`, `/conditions`, `/confidentialite`, `/mentions-legales`) redirigent vers les nouvelles.
 Sans clés Supabase (tests d'interface), toutes les pages publiques fonctionnent ; les pages privées renvoient vers la connexion.
+
+## Lancement commercial
+
+Tant que l'identité légale n'est pas complète (variables `COMPANY_*` et `CONSUMER_MEDIATOR`, voir `.env.example`), le site est en **pré-lancement** : un bandeau l'annonce, les intervenants peuvent s'inscrire, mais aucune réservation payante n'est possible (`/api/missions` répond 503). Les pages légales affichent « en cours de publication » au lieu des informations manquantes.
+L'état de chaque point est visible dans `/admin`, rubrique « Préparation au lancement ». Après modification des variables sur Vercel, redéployez.
+
+Aucune mention d'assurance n'est affichée tant que `INSURANCE_INSURER`, `INSURANCE_POLICY_NUMBER` et `INSURANCE_COVER_LIMIT` ne sont pas renseignés.
+
+## Paiements sur la plateforme et fidélité
+
+- Messagerie : téléphones, e-mails et IBAN sont masqués en base (`mask_contact_details`), impossible à contourner depuis l'application. Rappels « payer uniquement sur Bricojour » côté client et intervenant ; clause dans les CGU (article 13).
+- Fidélité : 1 point par euro payé hors matériel ; dès 100 points, −10 % sur main-d'œuvre + frais de service (article 14 des CGU). La réduction est prise sur la marge (`transactions.discount_amount`) : le versement à l'intervenant ne change pas et il ne voit jamais la réduction (`mission_loyalty` réservé au client).
 
 ## Parcours
 

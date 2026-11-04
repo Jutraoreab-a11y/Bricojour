@@ -1,15 +1,22 @@
-import { createClient } from '@/lib/supabase/server'
+import { createClient, supabaseConfigured } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getStripe } from '@/lib/stripe'
 import { MATERIAL_MAX_CENTS } from '@/lib/config'
 import { clientPrice } from '@/lib/money'
 import { TERMS_VERSION } from '@/lib/legal'
+import { bookingsOpen } from '@/lib/launch'
 import { errorMessage, json } from '@/lib/http'
 
 const SLOTS = ['asap', 'morning', 'afternoon', 'evening']
 
 /** Crée la mission puis une empreinte bancaire (capture manuelle) couvrant le maximum possible. */
 export async function POST(req: Request) {
+  if (!bookingsOpen()) {
+    return json({ message: 'Les réservations ne sont pas encore ouvertes. Revenez très bientôt.' }, 503)
+  }
+  if (!supabaseConfigured()) {
+    return json({ message: 'Le service de réservation est momentanément indisponible.' }, 503)
+  }
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return json({ message: 'Connectez-vous pour réserver.' }, 401)
@@ -46,6 +53,11 @@ export async function POST(req: Request) {
     express_execution_requested: true,
   }).select('id').single()
   if (error || !mission) return json({ message: errorMessage(error) }, 400)
+
+  // Réduction fidélité demandée : vérifiée en base (100 points requis), invisible pour l'intervenant
+  if (b.useLoyalty === true) {
+    await supabase.rpc('use_loyalty_discount', { p_mission_id: mission.id })
+  }
 
   try {
     const admin = createAdminClient()

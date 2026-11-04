@@ -4,6 +4,7 @@ import { getSessionUser } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { formatEuros } from '@/lib/money'
 import AdminDecision from './AdminDecision'
+import { bookingsOpen, launchChecklist } from '@/lib/launch'
 
 export const metadata = { title: 'Administration' }
 
@@ -13,6 +14,8 @@ export default async function Admin() {
   if (me?.role !== 'admin') notFound()
 
   const admin = createAdminClient()
+  const checklist = launchChecklist()
+  const open = bookingsOpen()
   const [{ data: pending }, { data: disputes }, { data: tx }] = await Promise.all([
     admin.from('worker_categories').select('worker_id, category_id, created_at, users(full_name), categories(name)').eq('status', 'pending').order('created_at'),
     admin.from('missions').select('id, title, labor_cents, material_cents, finished_at').eq('status', 'disputed'),
@@ -40,6 +43,30 @@ export default async function Admin() {
   return (
     <Page>
       <h1 className="display text-3xl">Administration</h1>
+
+      <section className="sheet mt-6">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="font-bold">Préparation au lancement</h2>
+          <span className={`chip ${open ? 'bg-ok/10 text-ok' : 'bg-alert/10 text-alert'}`}>{open ? 'Réservations ouvertes' : 'Pré-lancement'}</span>
+        </div>
+        <p className="mt-1 text-sm text-mute">Se règle dans Vercel, rubrique Environment Variables, puis redéploiement.</p>
+        {([['Identité légale (bloque les paiements)', checklist.legal], ['Technique', checklist.technical], ['Facultatif', checklist.optional]] as const).map(([title, items]) => (
+          <div key={title} className="mt-4">
+            <p className="text-sm font-semibold">{title}</p>
+            <ul className="mt-2 space-y-1.5 text-sm">
+              {items.map((c) => (
+                <li key={c.label} className="flex items-start gap-2">
+                  <span aria-hidden className={c.ok ? 'text-ok' : c.required ? 'text-alert' : 'text-mute'}>{c.ok ? '✓' : '○'}</span>
+                  <span>
+                    <span className={c.ok ? '' : 'font-medium'}>{c.label}</span>
+                    {!c.ok && <span className="block text-xs text-mute">{c.how}</span>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </section>
 
       <section className="mt-6">
         <h2 className="text-xl font-bold">Compétences à examiner ({requests.length})</h2>

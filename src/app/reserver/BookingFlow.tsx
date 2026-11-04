@@ -6,8 +6,8 @@ import { loadStripe } from '@stripe/stripe-js'
 import { Elements, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js'
 import AddressInput, { type Address } from '@/components/AddressInput'
 import PhotoPicker from '@/components/PhotoPicker'
-import { CLIENT_FEE_LABEL } from '@/lib/config'
-import { clientPrice, formatEuros, formatHours } from '@/lib/money'
+import { CLIENT_FEE_LABEL, LOYALTY } from '@/lib/config'
+import { clientPrice, formatEuros, formatHours, loyaltyDiscount } from '@/lib/money'
 import { SLOT_LABEL } from '@/lib/status'
 import type { Category } from '@/lib/types'
 
@@ -17,7 +17,14 @@ const DRAFT_KEY = 'bricojour-booking-draft'
 type Draft = { categoryId: number; title: string; description: string; hours: number; slot: Slot; address: Address }
 const STEPS = ['Type de travaux', 'Le problème', 'Adresse', 'Paiement']
 
-export default function BookingFlow({ categories, initialSlug, resume }: { categories: Category[]; initialSlug?: string; resume?: boolean }) {
+export default function BookingFlow({ categories, initialSlug, resume, insured, open, loyaltyPoints }: {
+  categories: Category[]
+  initialSlug?: string
+  resume?: boolean
+  insured: boolean
+  open: boolean
+  loyaltyPoints: number | null
+}) {
   const initial = categories.find((c) => c.slug === initialSlug)
   const [step, setStep] = useState(initial ? 1 : 0)
   const [categoryId, setCategoryId] = useState<number | null>(initial?.id ?? null)
@@ -32,6 +39,8 @@ export default function BookingFlow({ categories, initialSlug, resume }: { categ
   const [error, setError] = useState('')
   const [accepted, setAccepted] = useState(false)
   const [needsLogin, setNeedsLogin] = useState(false)
+  const canUseLoyalty = (loyaltyPoints ?? 0) >= LOYALTY.threshold
+  const [useLoyalty, setUseLoyalty] = useState(canUseLoyalty)
 
   // Retour après connexion : on reprend la demande là où elle s'était arrêtée.
   useEffect(() => {
@@ -48,6 +57,8 @@ export default function BookingFlow({ categories, initialSlug, resume }: { categ
   }, [resume, categories])
 
   const category = categories.find((c) => c.id === categoryId)
+  const estimate = category ? clientPrice(category.hourly_rate_cents, hours) : null
+  const discount = estimate && canUseLoyalty && useLoyalty ? loyaltyDiscount(estimate.labor, estimate.serviceFee) : 0
   const hourOptions = useMemo(() => {
     const o: number[] = []
     if (category) for (let h = Number(category.min_billed_hours); h <= Number(category.max_hours); h += 0.5) o.push(h)
@@ -64,6 +75,7 @@ export default function BookingFlow({ categories, initialSlug, resume }: { categ
       body: JSON.stringify({
         categoryId: category.id, title, description, photoPaths: photos,
         estimatedHours: hours, slot, address: address.label, lat: address.lat, lng: address.lng, acceptTerms: accepted,
+        useLoyalty: canUseLoyalty && useLoyalty,
       }),
     })
     const data = await res.json().catch(() => ({}))
@@ -162,7 +174,10 @@ export default function BookingFlow({ categories, initialSlug, resume }: { categ
             <div className="flex justify-between gap-4"><dt className="text-mute">Créneau</dt><dd className="font-semibold">{SLOT_LABEL[slot]}</dd></div>
             <div className="flex justify-between gap-4 border-t border-line pt-3"><dt className="text-mute">Main-d’œuvre ({formatHours(hours)} à {formatEuros(category.hourly_rate_cents)}/h)</dt><dd className="font-semibold">{formatEuros(clientPrice(category.hourly_rate_cents, hours).labor)}</dd></div>
             <div className="flex justify-between gap-4"><dt className="text-mute">{CLIENT_FEE_LABEL} (20 %)</dt><dd className="font-semibold">{formatEuros(clientPrice(category.hourly_rate_cents, hours).serviceFee)}</dd></div>
-            <div className="flex justify-between gap-4 border-t border-line pt-3 text-base"><dt>Estimation</dt><dd className="font-bold">{formatEuros(clientPrice(category.hourly_rate_cents, hours).total)}</dd></div>
+            {discount > 0 && (
+              <div className="flex justify-between gap-4 text-ok"><dt>Réduction fidélité (−10 %)</dt><dd className="font-semibold">− {formatEuros(discount)}</dd></div>
+            )}
+            <div className="flex justify-between gap-4 border-t border-line pt-3 text-base"><dt>Estimation</dt><dd className="font-bold">{formatEuros(clientPrice(category.hourly_rate_cents, hours).total - discount)}</dd></div>
           </dl>
 
           <div className="mt-4 rounded-[16px] bg-ink/5 p-4 text-sm">
@@ -170,13 +185,29 @@ export default function BookingFlow({ categories, initialSlug, resume }: { categ
             <p className="mt-1 text-mute">
               Nous bloquons un montant maximum le temps de l’intervention. Vous ne payez que les heures réelles et le matériel que vous acceptez.
             </p>
-            <p className="mt-3 flex items-start gap-2 font-semibold text-ok">
+            {insured && <p className="mt-3 flex items-start gap-2 font-semibold text-ok">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="mt-0.5 shrink-0" aria-hidden><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z" /><path d="M8.5 12l2.5 2.5 4.5-5" /></svg>
               Intervention couverte par notre assurance responsabilité civile professionnelle.
-            </p>
+            </p>}
           </div>
 
-          {!payment ? (
+          {canUseLoyalty && !payment && (
+            <label className="mt-4 flex items-start gap-3 rounded-[16px] border-2 border-ok/30 bg-ok/5 p-4 text-sm">
+              <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-ink" checked={useLoyalty} onChange={(e) => setUseLoyalty(e.target.checked)} />
+              <span>
+                <span className="block font-semibold">Utiliser ma réduction de 10 %</span>
+                <span className="text-mute">Vous avez {loyaltyPoints} points : {LOYALTY.threshold} seront utilisés à la validation de l’intervention.</span>
+              </span>
+            </label>
+          )}
+
+          {!open && !payment ? (
+            <div className="mt-6 rounded-[16px] bg-ink p-5 text-white">
+              <p className="font-semibold">Les réservations ouvrent très bientôt.</p>
+              <p className="mt-1 text-sm text-white/80">Aucun paiement n’est possible pour le moment. Revenez dans quelques jours : votre estimation restera la même.</p>
+              <button className="btn-ghost mt-4 border-white/30 text-white" onClick={() => setStep(2)}>Retour</button>
+            </div>
+          ) : !payment ? (
             <>
               <label className="mt-5 flex items-start gap-3 text-sm">
                 <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-ink" checked={accepted} onChange={(e) => { setAccepted(e.target.checked); setError('') }} />

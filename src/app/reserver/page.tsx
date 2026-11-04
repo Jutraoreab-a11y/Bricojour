@@ -1,15 +1,17 @@
 import Page from '@/components/Page'
 import BookingFlow from './BookingFlow'
 import { getCategories } from '@/lib/catalog'
+import { bookingsOpen, insuranceActive } from '@/lib/launch'
+import { getLoyaltyBalance } from '@/lib/loyalty'
 
 export const metadata = { title: 'Réserver' }
 
 export default async function Reserver({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams
-  const categories = await getCategories()
+  const [categories, loyaltyPoints] = await Promise.all([getCategories(), getLoyaltyBalance()])
   return (
     <Page>
-      <BookingFlow categories={categories} initialSlug={sp.c} resume={sp.reprise === '1'} />
+      <BookingFlow categories={categories} initialSlug={sp.c} resume={sp.reprise === '1'} insured={insuranceActive()} open={bookingsOpen()} loyaltyPoints={loyaltyPoints} />
     </Page>
   )
 }

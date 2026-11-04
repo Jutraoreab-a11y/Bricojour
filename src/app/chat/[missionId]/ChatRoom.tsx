@@ -72,6 +72,9 @@ export default function ChatRoom({ chatId, userId, initial, closesAt, otherName,
           {closed ? 'Discussion fermée' : `Discussion ouverte jusqu’au ${new Date(closesAt).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}`}
         </p>
       )}
+      <p className="border-b border-line bg-white px-4 py-2 text-center text-xs text-mute">
+        Numéros, e-mails et coordonnées bancaires sont masqués automatiquement. Réglez uniquement sur Bricojour.
+      </p>
 
       <ol className="flex-1 space-y-2 overflow-y-auto px-4 py-4">
         {messages.length === 0 && <li className="py-10 text-center text-sm text-mute">Présentez-vous et précisez l’accès (code, étage, stationnement).</li>}
@@ -82,6 +85,7 @@ export default function ChatRoom({ chatId, userId, initial, closesAt, otherName,
               <div className={`max-w-[80%] rounded-[18px] px-4 py-2 text-[15px] ${mine ? 'rounded-br-[6px] bg-ink text-white' : 'rounded-bl-[6px] bg-white'}`}>
                 {m.photo_path && <SignedImage bucket="chat-photos" path={m.photo_path} alt="Photo envoyée" className="mb-1 h-48 w-56 rounded-[12px]" />}
                 {m.body && <p className="whitespace-pre-line">{m.body}</p>}
+                {m.masked && <p className={`mt-1 text-[11px] italic ${mine ? 'text-white/70' : 'text-mute'}`}>Coordonnées masquées pour votre sécurité.</p>}
                 <p className={`mt-0.5 text-right text-[10px] ${mine ? 'text-white/60' : 'text-mute'}`}>
                   {new Date(m.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
                 </p>

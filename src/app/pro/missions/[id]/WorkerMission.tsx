@@ -7,6 +7,7 @@ import ActionButton, { missionAction } from '@/components/ActionButton'
 import PhotoPicker from '@/components/PhotoPicker'
 import ReviewForm from '@/components/ReviewForm'
 import SignedImage from '@/components/SignedImage'
+import OnPlatformNotice from '@/components/OnPlatformNotice'
 import StatusChip from '@/components/StatusChip'
 import WorkerBreakdown from '@/components/WorkerBreakdown'
 import { MAX_EXPENSES } from '@/lib/config'
@@ -82,6 +83,10 @@ export default function WorkerMission({ mission: m, clientName, chatOpen, hasRev
           </div>
         )}
       </div>
+
+      {['matched', 'in_progress', 'awaiting_validation'].includes(m.status) && (
+        <OnPlatformNotice audience="worker" className="mt-4" />
+      )}
 
       {m.status === 'matched' && (
         <div className="mt-6">

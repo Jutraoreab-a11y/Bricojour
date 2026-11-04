@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import ActionButton, { missionAction } from '@/components/ActionButton'
 import PushBanner from '@/components/PushBanner'
 import ReviewForm from '@/components/ReviewForm'
+import OnPlatformNotice from '@/components/OnPlatformNotice'
 import SignedImage from '@/components/SignedImage'
 import Stars from '@/components/Stars'
 import StatusChip from '@/components/StatusChip'
@@ -15,7 +16,7 @@ import { formatEuros, formatHours } from '@/lib/money'
 import { CLIENT_STEPS, clientStepIndex, SLOT_LABEL } from '@/lib/status'
 import type { ClientAmounts, Expense, Mission, PublicProfile } from '@/lib/types'
 
-export default function ClientMission({ mission: m, worker, chat, hasReviewed, expenses, amounts, userId }: {
+export default function ClientMission({ mission: m, worker, chat, hasReviewed, expenses, amounts, userId, supportEmail, pointsEarned }: {
   mission: Mission
   worker: PublicProfile | null
   chat: { id: string; closes_at: string | null } | null
@@ -23,6 +24,8 @@ export default function ClientMission({ mission: m, worker, chat, hasReviewed, e
   expenses: Expense[]
   amounts: ClientAmounts | null
   userId: string
+  supportEmail?: string
+  pointsEarned: number
 }) {
   const router = useRouter()
   const [error, setError] = useState('')
@@ -30,7 +33,8 @@ export default function ClientMission({ mission: m, worker, chat, hasReviewed, e
   const chatOpen = chat && (!chat.closes_at || new Date(chat.closes_at) > new Date())
   const materialTotal = expenses.reduce((s, e) => s + e.amount_cents, 0)
   const clientFee = amounts?.client_fee_cents ?? Math.round(m.labor_cents * 0.2)
-  const total = m.labor_cents + clientFee + materialTotal
+  const discount = amounts?.discount_cents ?? 0
+  const total = m.labor_cents + clientFee - discount + materialTotal
 
   return (
     <div>
@@ -79,6 +83,10 @@ export default function ClientMission({ mission: m, worker, chat, hasReviewed, e
         </div>
       )}
 
+      {['matched', 'in_progress', 'awaiting_validation'].includes(m.status) && (
+        <OnPlatformNotice audience="client" supportEmail={supportEmail} className="mt-4" />
+      )}
+
       {m.status === 'awaiting_validation' && m.actual_hours != null && (
         <section className="mt-6">
           <h2 className="text-xl font-bold">Vérifiez et validez</h2>
@@ -96,6 +104,12 @@ export default function ClientMission({ mission: m, worker, chat, hasReviewed, e
               <dt className="text-mute">{CLIENT_FEE_LABEL} (20 %)</dt>
               <dd className="font-semibold">{formatEuros(clientFee)}</dd>
             </div>
+            {discount > 0 && (
+              <div className="flex justify-between gap-4 text-ok">
+                <dt>Réduction fidélité (−10 %)</dt>
+                <dd className="font-semibold">− {formatEuros(discount)}</dd>
+              </div>
+            )}
             {expenses.length > 0 && (
               <div className="border-t border-line pt-3">
                 <dt className="font-semibold text-ink">Matériel imprévu</dt>
@@ -146,8 +160,13 @@ export default function ClientMission({ mission: m, worker, chat, hasReviewed, e
             <p className="text-sm text-mute">Montant payé</p>
             <p className="display text-3xl">{formatEuros(amounts?.client_total_cents ?? total)}</p>
             <p className="mt-1 text-sm text-mute">
-              {formatHours(Number(m.billed_hours))} de main-d’œuvre ({formatEuros(m.labor_cents)}), {formatEuros(clientFee)} de frais de service et de mise en relation{m.material_status === 'approved' ? ` et ${formatEuros(m.material_cents)} de matériel imprévu` : ''}.
+              {formatHours(Number(m.billed_hours))} de main-d’œuvre ({formatEuros(m.labor_cents)}), {formatEuros(clientFee)} de frais de service et de mise en relation{m.material_status === 'approved' ? ` et ${formatEuros(m.material_cents)} de matériel imprévu` : ''}{discount > 0 ? `, moins ${formatEuros(discount)} de réduction fidélité` : ''}.
             </p>
+            {pointsEarned > 0 && (
+              <p className="mt-3 rounded-[12px] bg-ok/10 px-3 py-2 text-sm font-semibold text-ok">
+                + {pointsEarned} points fidélité gagnés. <Link href="/client/dashboard" className="underline">Voir mon solde</Link>
+              </p>
+            )}
           </div>
           {!hasReviewed && <ReviewForm missionId={m.id} userId={userId} who={worker?.full_name ?? 'votre intervenant'} />}
         </section>

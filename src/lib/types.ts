@@ -78,6 +78,7 @@ export type ClientAmounts = {
   labor_cents: number
   client_fee_cents: number
   materials_cents: number
+  discount_cents: number
   client_total_cents: number
 }
 
@@ -87,5 +88,6 @@ export type ChatMessage = {
   sender_id: string
   body: string | null
   photo_path: string | null
+  masked?: boolean
   created_at: string
 }

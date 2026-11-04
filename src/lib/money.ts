@@ -1,4 +1,4 @@
-import { CLIENT_FEE_RATE, PLATFORM_FEE_RATE } from './config'
+import { CLIENT_FEE_RATE, LOYALTY, PLATFORM_FEE_RATE } from './config'
 
 const euros = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' })
 
@@ -55,3 +55,7 @@ export function marketplaceSplit(rateCents: number, hours: number, materialsCent
     marginAdminFacilitation,
   }
 }
+
+/** Réduction fidélité (centimes) : 10 % de la main-d'œuvre + frais de service, hors matériel. */
+export const loyaltyDiscount = (laborCents: number, clientFeeCents: number) =>
+  Math.round((laborCents + clientFeeCents) * LOYALTY.discountRate)

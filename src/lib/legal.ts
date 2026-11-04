@@ -1,29 +1,13 @@
 // Textes juridiques. À FAIRE VALIDER PAR UN AVOCAT avant la mise en ligne.
-// Complétez COMPANY : toute valeur entre crochets s'affiche surlignée en jaune.
+// Les informations de la société viennent des variables d'environnement (voir src/lib/launch.ts).
+//  - {{cle}}      : remplacé par l'information société correspondante ;
+//  - [[ ... ]]    : passage affiché seulement si toutes ses {{cles}} sont renseignées ;
+//  - { when }     : paragraphe affiché seulement avec ('insured') ou sans ('uninsured') contrat d'assurance.
 
-export const TERMS_VERSION = '2026-10-22'
+export const TERMS_VERSION = '2026-10-31'
 
-export const COMPANY = {
-  "societe": "[Raison sociale]",
-  "forme": "[SAS / SASU / SARL]",
-  "capital": "[montant] €",
-  "rcs": "RCS [ville] [numéro SIREN]",
-  "siege": "[adresse du siège social]",
-  "tva": "[numéro de TVA intracommunautaire]",
-  "email": "[contact@votre-domaine.fr]",
-  "telephone": "[numéro de téléphone]",
-  "directeur": "[prénom et nom du directeur de la publication]",
-  "mediateur": "[nom du médiateur de la consommation, adresse et site internet]",
-  "assureur": "[nom de l’assureur]",
-  "contrat": "[numéro de contrat RC Pro]",
-  "plafond": "[plafond de garantie par sinistre]",
-  "dpo": "[adresse e-mail dédiée aux données personnelles]",
-  "regime_tva": "[TVA applicable ou mention « TVA non applicable, art. 293 B du CGI »]",
-  "delai_litige": "[2] jours ouvrés",
-  "frais_annulation": "[à définir, par exemple 10 € après acceptation par un intervenant]"
-} as const
-
-export type LegalSection = { h: string; p: (string | string[])[] }
+export type LegalParagraph = string | string[] | { when: 'insured' | 'uninsured'; text: string }
+export type LegalSection = { h: string; p: LegalParagraph[] }
 export type LegalDoc = { title: string; sections: LegalSection[] }
 
 export const LEGAL_DOCS: Record<'mentions' | 'conditions' | 'confidentialite', LegalDoc> = {
@@ -33,8 +17,9 @@ export const LEGAL_DOCS: Record<'mentions' | 'conditions' | 'confidentialite', L
       {
         "h": "Éditeur du service",
         "p": [
-          "Le service Bricojour est édité par {{societe}}, {{forme}} au capital de {{capital}}, immatriculée au {{rcs}}, dont le siège social est situé {{siege}}.",
-          "Numéro de TVA intracommunautaire : {{tva}}.",
+          "Le service Bricojour est édité par {{societe}}, {{forme}}[[ au capital de {{capital}}]], dont le siège social est situé {{siege}}.",
+          "Immatriculation : {{rcs}}.",
+          "[[Numéro de TVA intracommunautaire : {{tva}}.]]",
           "Contact : {{email}}, {{telephone}}.",
           "Directeur de la publication : {{directeur}}."
         ]
@@ -121,7 +106,7 @@ export const LEGAL_DOCS: Record<'mentions' | 'conditions' | 'confidentialite', L
       {
         "h": "7. Annulation et droit de rétractation",
         "p": [
-          "Vous pouvez annuler gratuitement tant qu’aucun intervenant n’a accepté votre demande. Après acceptation, des frais d’annulation peuvent s’appliquer : {{frais_annulation}}.",
+          "Vous pouvez annuler gratuitement depuis l’application tant qu’aucun intervenant n’a accepté votre demande : l’empreinte bancaire est aussitôt libérée. Une fois la demande acceptée, contactez-nous à {{email}} pour l’annuler ; Bricojour ne facture pas de frais d’annulation.",
           "Vous disposez en principe d’un délai de rétractation de 14 jours. En réservant, vous demandez expressément que l’intervention ait lieu le jour même, avant la fin de ce délai.",
           "Une fois l’intervention entièrement réalisée, vous ne pouvez plus exercer ce droit (article L221-28 du Code de la consommation). Si vous vous rétractez pendant l’intervention, seule la partie déjà réalisée est due (article L221-25)."
         ]
@@ -152,29 +137,58 @@ export const LEGAL_DOCS: Record<'mentions' | 'conditions' | 'confidentialite', L
       {
         "h": "11. Assurance",
         "p": [
-          "Les interventions réservées sur Bricojour sont couvertes par une assurance responsabilité civile professionnelle souscrite auprès de {{assureur}}, contrat n° {{contrat}}, dans la limite de {{plafond}}. Tout dommage doit être signalé à {{email}} dans les 48 heures."
+          {
+            "when": "insured",
+            "text": "Les interventions réservées sur Bricojour sont couvertes par une assurance responsabilité civile professionnelle souscrite auprès de {{assureur}}, contrat n° {{contrat}}, dans la limite de {{plafond}}. Tout dommage doit être signalé à {{email}} dans les 48 heures."
+          },
+          {
+            "when": "uninsured",
+            "text": "Bricojour ne souscrit pas d’assurance couvrant les interventions. Chaque intervenant répond des dommages qu’il cause dans le cadre de son intervention et est invité à disposer de sa propre assurance responsabilité civile."
+          },
+          {
+            "when": "uninsured",
+            "text": "En cas de dommage, signalez-le à {{email}} dans les 48 heures : nous transmettons les informations utiles à l’intervenant concerné et suspendons le paiement le temps d’examiner la situation."
+          }
         ]
       },
       {
         "h": "12. Messagerie",
         "p": [
-          "Une messagerie s’ouvre entre le client et l’intervenant dès l’acceptation de la mission. Elle se ferme 48 heures après la fin de l’intervention. N’y échangez pas de coordonnées bancaires."
+          "Une messagerie s’ouvre entre le client et l’intervenant dès l’acceptation de la mission. Elle se ferme 48 heures après la fin de l’intervention. N’y échangez pas de coordonnées bancaires.",
+          "Pour la sécurité de chacun, les numéros de téléphone, adresses e-mail et coordonnées bancaires écrits dans la messagerie sont automatiquement masqués."
         ]
       },
       {
-        "h": "13. Responsabilité",
+        "h": "13. Paiement exclusivement via Bricojour",
+        "p": [
+          "Toute intervention obtenue grâce à Bricojour est réservée et payée sur Bricojour, y compris si le client et l’intervenant se recontactent pour une nouvelle intervention dans les 12 mois.",
+          "Pour le client, un paiement en dehors de la plateforme fait perdre toutes les protections du service : paiement bloqué jusqu’à validation, traitement des litiges, avis vérifiés et points de fidélité.",
+          "Pour l’intervenant, solliciter ou accepter un paiement en dehors de la plateforme pour un client rencontré via Bricojour est un manquement aux présentes conditions : il peut entraîner la suspension puis la fermeture du compte."
+        ]
+      },
+      {
+        "h": "14. Programme de fidélité",
+        "p": [
+          "Chaque intervention payée sur Bricojour rapporte au client 1 point par euro payé, hors matériel. Les points sont crédités à la validation de l’intervention.",
+          "Dès 100 points, le client peut utiliser une réduction de 10 % sur la main-d’œuvre et les frais de service de sa prochaine intervention ; 100 points sont alors déduits. Le matériel n’est pas concerné. La réduction est prise en charge par Bricojour et ne modifie pas la somme versée à l’intervenant.",
+          "Les points n’ont pas de valeur monétaire : ils ne sont ni remboursables, ni échangeables contre de l’argent, ni cessibles. Une intervention annulée ou remboursée ne rapporte pas de points.",
+          "Bricojour peut faire évoluer ou arrêter le programme en prévenant les clients au moins 30 jours à l’avance ; une réduction déjà débloquée reste utilisable pendant ce délai."
+        ]
+      },
+      {
+        "h": "15. Responsabilité",
         "p": [
           "L’intervenant est responsable de la bonne exécution des travaux. Bricojour est responsable du bon fonctionnement de la mise en relation et du paiement. Bricojour ne pourra être tenue responsable d’une indisponibilité temporaire du service due à une maintenance ou à un cas de force majeure."
         ]
       },
       {
-        "h": "14. Modification des conditions",
+        "h": "16. Modification des conditions",
         "p": [
           "Ces conditions peuvent évoluer. La version applicable est celle acceptée au moment de la réservation. Toute modification importante est signalée dans l’application."
         ]
       },
       {
-        "h": "15. Litiges",
+        "h": "17. Litiges",
         "p": [
           "Les présentes conditions sont soumises au droit français. En cas de litige, contactez d’abord {{email}}. À défaut de solution, vous pouvez saisir gratuitement le médiateur de la consommation : {{mediateur}}."
         ]
@@ -197,9 +211,10 @@ export const LEGAL_DOCS: Record<'mentions' | 'conditions' | 'confidentialite', L
             "Compte : adresse e-mail, nom, téléphone.",
             "Demande d’intervention : adresse, position GPS de l’adresse, description et photos du problème.",
             "Intervenants : identité et coordonnées bancaires (vérifiées et conservées par Stripe), photos de réalisations, point de départ et zone d’intervention, disponibilité.",
-            "Échanges : messages et photos envoyés dans la messagerie, avis.",
+            "Échanges : messages et photos envoyés dans la messagerie (numéros de téléphone, e-mails et coordonnées bancaires y sont masqués automatiquement), avis.",
             "Paiement : référence de transaction. Votre numéro de carte est traité uniquement par Stripe.",
-            "Notifications : identifiant technique de l’appareil si vous activez les alertes."
+            "Notifications : identifiant technique de l’appareil si vous activez les alertes.",
+            "Programme de fidélité : historique de vos points et des réductions utilisées."
           ]
         ]
       },
@@ -218,7 +233,12 @@ export const LEGAL_DOCS: Record<'mentions' | 'conditions' | 'confidentialite', L
         "h": "Qui reçoit vos données",
         "p": [
           "L’intervenant qui accepte votre mission reçoit votre nom, l’adresse exacte et les photos. Avant acceptation, les intervenants alertés ne voient que le code postal, la ville et la distance.",
-          "Nos prestataires techniques : Stripe (paiement et vérification d’identité), Supabase (base de données), Vercel (hébergement). Notre assureur en cas de sinistre. L’administration fiscale, pour les seules informations que la loi impose aux plateformes de transmettre (article 242 bis du CGI).",
+          "Nos prestataires techniques : Stripe (paiement et vérification d’identité), Supabase (base de données), Vercel (hébergement).",
+          {
+            "when": "insured",
+            "text": "Notre assureur, en cas de sinistre."
+          },
+          "L’administration fiscale, pour les seules informations que la loi impose aux plateformes de transmettre (article 242 bis du CGI).",
           "Certains prestataires sont établis aux États-Unis. Les transferts sont encadrés par les clauses contractuelles types de la Commission européenne ou le Data Privacy Framework."
         ]
       },
