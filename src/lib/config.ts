@@ -1,4 +1,4 @@
-export const APP_NAME = 'Bricojour'
+export const APP_NAME = 'Fabrico'
 /** Commission prélevée sur la main-d'œuvre de l'intervenant (−20 %). */
 export const PLATFORM_FEE_RATE = 0.2
 /** Frais ajoutés au client, sur la main-d'œuvre uniquement. */
@@ -6,7 +6,7 @@ export const CLIENT_FEE_RATE = 0.2
 /** Libellé côté client (+20 %). */
 export const CLIENT_FEE_LABEL = 'Frais de service et de mise en relation'
 /** Libellé côté intervenant (−20 %). Ne jamais afficher les frais client à l'intervenant. */
-export const PROVIDER_FEE_LABEL = 'Commission de service Bricojour'
+export const PROVIDER_FEE_LABEL = 'Commission de service Fabrico'
 /**
  * Ventilation INTERNE de la marge plateforme (comptabilité uniquement, jamais affichée) :
  * chaque prélèvement de 20 % = 10 % frais de connexion / mise en relation
@@ -15,7 +15,7 @@ export const PROVIDER_FEE_LABEL = 'Commission de service Bricojour'
 /**
  * Programme de fidélité client (valeurs à garder alignées avec la migration 20261104000009) :
  * 1 point par euro payé hors matériel ; dès 100 points, −10 % sur main-d'œuvre + frais de service.
- * La réduction est prise sur la marge Bricojour, jamais sur le versement à l'intervenant.
+ * La réduction est prise sur la marge Fabrico, jamais sur le versement à l'intervenant.
  */
 export const LOYALTY = { pointsPerEuro: 1, threshold: 100, discountRate: 0.1 } as const
 export const INTERNAL_MARGIN_SPLIT = { connection: 0.5, adminFacilitation: 0.5 } as const

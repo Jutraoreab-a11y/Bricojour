@@ -73,7 +73,7 @@ export default function ChatRoom({ chatId, userId, initial, closesAt, otherName,
         </p>
       )}
       <p className="border-b border-line bg-white px-4 py-2 text-center text-xs text-mute">
-        Numéros, e-mails et coordonnées bancaires sont masqués automatiquement. Réglez uniquement sur Bricojour.
+        Numéros, e-mails et coordonnées bancaires sont masqués automatiquement. Réglez uniquement sur Fabrico.
       </p>
 
       <ol className="flex-1 space-y-2 overflow-y-auto px-4 py-4">

@@ -1,6 +1,6 @@
 {
-  "name": "Bricojour : un bricoleur chez vous aujourd’hui",
-  "short_name": "Bricojour",
+  "name": "Fabrico : un bricoleur chez vous aujourd’hui",
+  "short_name": "Fabrico",
   "description": "Petits travaux et dépannage le jour même, prix à l’heure affiché.",
   "lang": "fr",
   "start_url": "/",

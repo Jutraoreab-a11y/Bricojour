@@ -13,7 +13,7 @@ import type { Category } from '@/lib/types'
 
 const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? '')
 type Slot = keyof typeof SLOT_LABEL
-const DRAFT_KEY = 'bricojour-booking-draft'
+const DRAFT_KEY = 'fabrico-booking-draft'
 type Draft = { categoryId: number; title: string; description: string; hours: number; slot: Slot; address: Address }
 const STEPS = ['Type de travaux', 'Le problème', 'Adresse', 'Paiement']
 

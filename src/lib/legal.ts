@@ -17,7 +17,7 @@ export const LEGAL_DOCS: Record<'mentions' | 'conditions' | 'confidentialite', L
       {
         "h": "Éditeur du service",
         "p": [
-          "Le service Bricojour est édité par {{societe}}, {{forme}}[[ au capital de {{capital}}]], dont le siège social est situé {{siege}}.",
+          "Le service Fabrico est édité par {{societe}}, {{forme}}[[ au capital de {{capital}}]], dont le siège social est situé {{siege}}.",
           "Immatriculation : {{rcs}}.",
           "[[Numéro de TVA intracommunautaire : {{tva}}.]]",
           "Contact : {{email}}, {{telephone}}.",
@@ -41,7 +41,7 @@ export const LEGAL_DOCS: Record<'mentions' | 'conditions' | 'confidentialite', L
       {
         "h": "Propriété intellectuelle",
         "p": [
-          "La marque, le logo, les textes et l’interface de Bricojour sont protégés. Toute reproduction sans autorisation écrite est interdite. Les photos déposées par les utilisateurs restent leur propriété ; ils nous autorisent à les utiliser uniquement pour le fonctionnement du service."
+          "La marque, le logo, les textes et l’interface de Fabrico sont protégés. Toute reproduction sans autorisation écrite est interdite. Les photos déposées par les utilisateurs restent leur propriété ; ils nous autorisent à les utiliser uniquement pour le fonctionnement du service."
         ]
       }
     ]
@@ -52,8 +52,8 @@ export const LEGAL_DOCS: Record<'mentions' | 'conditions' | 'confidentialite', L
       {
         "h": "1. Objet",
         "p": [
-          "Bricojour met en relation des particuliers (les clients) avec des bricoleurs indépendants vérifiés (les intervenants) pour de petits travaux réalisés le jour même. Les présentes conditions s’appliquent à toute utilisation du service et à toute réservation.",
-          "Bricojour est une place de marché : elle met en relation clients et intervenants et facilite le paiement entre eux. La prestation de travaux est réalisée par l’intervenant. Bricojour n’effectue aucune déclaration fiscale ou sociale pour le compte de ses utilisateurs, qui restent chacun responsables de leurs propres obligations."
+          "Fabrico met en relation des particuliers (les clients) avec des bricoleurs indépendants vérifiés (les intervenants) pour de petits travaux réalisés le jour même. Les présentes conditions s’appliquent à toute utilisation du service et à toute réservation.",
+          "Fabrico est une place de marché : elle met en relation clients et intervenants et facilite le paiement entre eux. La prestation de travaux est réalisée par l’intervenant. Fabrico n’effectue aucune déclaration fiscale ou sociale pour le compte de ses utilisateurs, qui restent chacun responsables de leurs propres obligations."
         ]
       },
       {
@@ -81,7 +81,7 @@ export const LEGAL_DOCS: Record<'mentions' | 'conditions' | 'confidentialite', L
         "p": [
           "Main-d’œuvre : 25 € de l’heure, décomptée au quart d’heure, avec un minimum facturé d’une heure par intervention.",
           "Frais de service et de mise en relation : 20 % du montant de la main-d’œuvre, ajoutés au prix payé par le client.",
-          "Commission de service Bricojour : 20 % du montant de la main-d’œuvre, retenus sur la somme reversée à l’intervenant.",
+          "Commission de service Fabrico : 20 % du montant de la main-d’œuvre, retenus sur la somme reversée à l’intervenant.",
           "Matériel imprévu : le matériel acheté par l’intervenant pendant l’intervention est refacturé au prix exact du ticket, sans frais, sur présentation d’une photo du justificatif.",
           "{{regime_tva}}."
         ]
@@ -92,7 +92,7 @@ export const LEGAL_DOCS: Record<'mentions' | 'conditions' | 'confidentialite', L
           "À la réservation, un montant maximum est bloqué sur votre carte bancaire : durée maximale de la catégorie, frais compris, plus une marge pour le matériel imprévu. Ce montant n’est pas débité.",
           "Seul le montant réel est débité, au moment où vous validez la fin de l’intervention. Le reste de l’empreinte est libéré automatiquement.",
           "Si aucun intervenant n’accepte votre demande dans les 4 heures, elle est annulée et votre carte est libérée sans frais.",
-          "Les paiements sont traités par Stripe. Bricojour n’a jamais accès à votre numéro de carte."
+          "Les paiements sont traités par Stripe. Fabrico n’a jamais accès à votre numéro de carte."
         ]
       },
       {
@@ -106,7 +106,7 @@ export const LEGAL_DOCS: Record<'mentions' | 'conditions' | 'confidentialite', L
       {
         "h": "7. Annulation et droit de rétractation",
         "p": [
-          "Vous pouvez annuler gratuitement depuis l’application tant qu’aucun intervenant n’a accepté votre demande : l’empreinte bancaire est aussitôt libérée. Une fois la demande acceptée, contactez-nous à {{email}} pour l’annuler ; Bricojour ne facture pas de frais d’annulation.",
+          "Vous pouvez annuler gratuitement depuis l’application tant qu’aucun intervenant n’a accepté votre demande : l’empreinte bancaire est aussitôt libérée. Une fois la demande acceptée, contactez-nous à {{email}} pour l’annuler ; Fabrico ne facture pas de frais d’annulation.",
           "Vous disposez en principe d’un délai de rétractation de 14 jours. En réservant, vous demandez expressément que l’intervention ait lieu le jour même, avant la fin de ce délai.",
           "Une fois l’intervention entièrement réalisée, vous ne pouvez plus exercer ce droit (article L221-28 du Code de la consommation). Si vous vous rétractez pendant l’intervention, seule la partie déjà réalisée est due (article L221-25)."
         ]
@@ -120,11 +120,11 @@ export const LEGAL_DOCS: Record<'mentions' | 'conditions' | 'confidentialite', L
       {
         "h": "9. Intervenants",
         "p": [
-          "Pour recevoir des missions, l’intervenant fait vérifier son identité et ses coordonnées bancaires par Stripe et dépose au moins deux photos de réalisations par catégorie. Bricojour examine ces photos avant de débloquer la catégorie.",
+          "Pour recevoir des missions, l’intervenant fait vérifier son identité et ses coordonnées bancaires par Stripe et dépose au moins deux photos de réalisations par catégorie. Fabrico examine ces photos avant de débloquer la catégorie.",
           "L’intervenant est libre de se déclarer disponible ou non et d’accepter ou de refuser chaque mission, sans exclusivité ni obligation de volume.",
-          "L’intervenant est seul responsable de ses obligations fiscales et sociales : il s’engage, lors de son inscription, à déclarer les revenus perçus via la plateforme conformément à la réglementation en vigueur (informations sur impots.gouv.fr et urssaf.fr). Bricojour ne réalise aucune déclaration pour son compte et ne demande pas de numéro SIRET pour s’inscrire.",
-          "Comme la loi l’impose aux plateformes (article 242 bis du Code général des impôts), Bricojour informe l’intervenant de ses obligations, lui adresse chaque année un récapitulatif des sommes perçues et transmet ce récapitulatif à l’administration fiscale.",
-          "Le versement intervient par Stripe après validation du client : main-d’œuvre facturée moins la commission de service Bricojour (20 %), plus la totalité du matériel imprévu.",
+          "L’intervenant est seul responsable de ses obligations fiscales et sociales : il s’engage, lors de son inscription, à déclarer les revenus perçus via la plateforme conformément à la réglementation en vigueur (informations sur impots.gouv.fr et urssaf.fr). Fabrico ne réalise aucune déclaration pour son compte et ne demande pas de numéro SIRET pour s’inscrire.",
+          "Comme la loi l’impose aux plateformes (article 242 bis du Code général des impôts), Fabrico informe l’intervenant de ses obligations, lui adresse chaque année un récapitulatif des sommes perçues et transmet ce récapitulatif à l’administration fiscale.",
+          "Le versement intervient par Stripe après validation du client : main-d’œuvre facturée moins la commission de service Fabrico (20 %), plus la totalité du matériel imprévu.",
           "Un compte est suspendu automatiquement si la note moyenne passe sous 4 sur 5, à partir de cinq avis reçus. L’intervenant peut contester cette suspension auprès de {{email}}."
         ]
       },
@@ -139,11 +139,11 @@ export const LEGAL_DOCS: Record<'mentions' | 'conditions' | 'confidentialite', L
         "p": [
           {
             "when": "insured",
-            "text": "Les interventions réservées sur Bricojour sont couvertes par une assurance responsabilité civile professionnelle souscrite auprès de {{assureur}}, contrat n° {{contrat}}, dans la limite de {{plafond}}. Tout dommage doit être signalé à {{email}} dans les 48 heures."
+            "text": "Les interventions réservées sur Fabrico sont couvertes par une assurance responsabilité civile professionnelle souscrite auprès de {{assureur}}, contrat n° {{contrat}}, dans la limite de {{plafond}}. Tout dommage doit être signalé à {{email}} dans les 48 heures."
           },
           {
             "when": "uninsured",
-            "text": "Bricojour ne souscrit pas d’assurance couvrant les interventions. Chaque intervenant répond des dommages qu’il cause dans le cadre de son intervention et est invité à disposer de sa propre assurance responsabilité civile."
+            "text": "Fabrico ne souscrit pas d’assurance couvrant les interventions. Chaque intervenant répond des dommages qu’il cause dans le cadre de son intervention et est invité à disposer de sa propre assurance responsabilité civile."
           },
           {
             "when": "uninsured",
@@ -159,26 +159,26 @@ export const LEGAL_DOCS: Record<'mentions' | 'conditions' | 'confidentialite', L
         ]
       },
       {
-        "h": "13. Paiement exclusivement via Bricojour",
+        "h": "13. Paiement exclusivement via Fabrico",
         "p": [
-          "Toute intervention obtenue grâce à Bricojour est réservée et payée sur Bricojour, y compris si le client et l’intervenant se recontactent pour une nouvelle intervention dans les 12 mois.",
+          "Toute intervention obtenue grâce à Fabrico est réservée et payée sur Fabrico, y compris si le client et l’intervenant se recontactent pour une nouvelle intervention dans les 12 mois.",
           "Pour le client, un paiement en dehors de la plateforme fait perdre toutes les protections du service : paiement bloqué jusqu’à validation, traitement des litiges, avis vérifiés et points de fidélité.",
-          "Pour l’intervenant, solliciter ou accepter un paiement en dehors de la plateforme pour un client rencontré via Bricojour est un manquement aux présentes conditions : il peut entraîner la suspension puis la fermeture du compte."
+          "Pour l’intervenant, solliciter ou accepter un paiement en dehors de la plateforme pour un client rencontré via Fabrico est un manquement aux présentes conditions : il peut entraîner la suspension puis la fermeture du compte."
         ]
       },
       {
         "h": "14. Programme de fidélité",
         "p": [
-          "Chaque intervention payée sur Bricojour rapporte au client 1 point par euro payé, hors matériel. Les points sont crédités à la validation de l’intervention.",
-          "Dès 100 points, le client peut utiliser une réduction de 10 % sur la main-d’œuvre et les frais de service de sa prochaine intervention ; 100 points sont alors déduits. Le matériel n’est pas concerné. La réduction est prise en charge par Bricojour et ne modifie pas la somme versée à l’intervenant.",
+          "Chaque intervention payée sur Fabrico rapporte au client 1 point par euro payé, hors matériel. Les points sont crédités à la validation de l’intervention.",
+          "Dès 100 points, le client peut utiliser une réduction de 10 % sur la main-d’œuvre et les frais de service de sa prochaine intervention ; 100 points sont alors déduits. Le matériel n’est pas concerné. La réduction est prise en charge par Fabrico et ne modifie pas la somme versée à l’intervenant.",
           "Les points n’ont pas de valeur monétaire : ils ne sont ni remboursables, ni échangeables contre de l’argent, ni cessibles. Une intervention annulée ou remboursée ne rapporte pas de points.",
-          "Bricojour peut faire évoluer ou arrêter le programme en prévenant les clients au moins 30 jours à l’avance ; une réduction déjà débloquée reste utilisable pendant ce délai."
+          "Fabrico peut faire évoluer ou arrêter le programme en prévenant les clients au moins 30 jours à l’avance ; une réduction déjà débloquée reste utilisable pendant ce délai."
         ]
       },
       {
         "h": "15. Responsabilité",
         "p": [
-          "L’intervenant est responsable de la bonne exécution des travaux. Bricojour est responsable du bon fonctionnement de la mise en relation et du paiement. Bricojour ne pourra être tenue responsable d’une indisponibilité temporaire du service due à une maintenance ou à un cas de force majeure."
+          "L’intervenant est responsable de la bonne exécution des travaux. Fabrico est responsable du bon fonctionnement de la mise en relation et du paiement. Fabrico ne pourra être tenue responsable d’une indisponibilité temporaire du service due à une maintenance ou à un cas de force majeure."
         ]
       },
       {
@@ -263,7 +263,7 @@ export const LEGAL_DOCS: Record<'mentions' | 'conditions' | 'confidentialite', L
       {
         "h": "Cookies et stockage local",
         "p": [
-          "Bricojour utilise uniquement des cookies nécessaires à la connexion à votre compte, et un stockage local pour retenir si vous avez fermé la proposition d’installation. Aucun cookie publicitaire ni de mesure d’audience n’est déposé, c’est pourquoi aucune bannière de consentement ne s’affiche."
+          "Fabrico utilise uniquement des cookies nécessaires à la connexion à votre compte, et un stockage local pour retenir si vous avez fermé la proposition d’installation. Aucun cookie publicitaire ni de mesure d’audience n’est déposé, c’est pourquoi aucune bannière de consentement ne s’affiche."
         ]
       },
       {

@@ -64,7 +64,7 @@ export async function settleMission(missionId: string) {
       destination,
       source_transaction: chargeId ?? undefined,
       transfer_group: missionId,
-      description: 'Mission Bricojour',
+      description: 'Mission Fabrico',
       metadata: {
         mission_id: missionId,
         labor_amount: String(t.labor_amount),

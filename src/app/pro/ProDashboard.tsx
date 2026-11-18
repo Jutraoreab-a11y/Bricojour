@@ -104,7 +104,7 @@ export default function ProDashboard({ userId, available, hasLocation, radiusKm,
                   return (
                     <dl className="mt-3 space-y-1 rounded-[12px] bg-concrete p-3 text-sm">
                       <div className="flex justify-between"><dt className="text-mute">Heures prévues ({formatHours(Number(o.estimated_hours))} × {formatEuros(o.hourly_rate_cents)})</dt><dd>{formatEuros(e.labor)}</dd></div>
-                      <div className="flex justify-between"><dt className="text-mute">Commission de service Bricojour (20 %)</dt><dd>− {formatEuros(e.fee)}</dd></div>
+                      <div className="flex justify-between"><dt className="text-mute">Commission de service Fabrico (20 %)</dt><dd>− {formatEuros(e.fee)}</dd></div>
                       <div className="flex justify-between font-bold"><dt>Estimation pour vous</dt><dd>{formatEuros(e.net)}</dd></div>
                       <p className="pt-1 text-xs text-mute">Ajustée selon les heures réellement effectuées.</p>
                     </dl>

@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { APP_NAME } from '@/lib/config'
+import Logo from '@/components/Logo'
 import { getPlatformRating } from '@/lib/catalog'
 import { LEGAL_LINKS } from '@/components/LegalFooter'
 import PrelaunchBanner from '@/components/PrelaunchBanner'
@@ -36,12 +37,12 @@ export default async function Landing() {
       <PrelaunchBanner />
       <header className="pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-4 px-5 lg:h-20 lg:px-10">
-          <Link href="/" className="display text-xl lg:text-2xl">{APP_NAME}</Link>
+          <Link href="/" aria-label={`${APP_NAME}, accueil`}><Logo size={32} textClassName="text-lg sm:text-xl lg:text-2xl" /></Link>
           <nav className="flex items-center gap-2 text-sm font-semibold sm:gap-3" aria-label="Compte">
             <Link href="/pricing" className="hidden px-3 py-2 text-mute hover:text-ink md:inline">Tarifs</Link>
             <Link href="/auth/login" className="whitespace-nowrap rounded-[12px] px-2 py-2 hover:bg-white sm:px-3">Connexion</Link>
             <Link href="/auth/signup" className="whitespace-nowrap rounded-[12px] bg-ink px-3 py-2.5 text-white transition-colors hover:bg-[#2A3747] sm:px-4">
-              Créer un compte
+              <span className="sm:hidden">S’inscrire</span><span className="hidden sm:inline">Créer un compte</span>
             </Link>
           </nav>
         </div>
@@ -116,7 +117,7 @@ export default async function Landing() {
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-[1200px] flex-col gap-6 px-5 py-10 pb-[calc(env(safe-area-inset-bottom)+40px)] lg:flex-row lg:items-start lg:justify-between lg:px-10">
           <div className="max-w-[26rem]">
-            <p className="display text-lg">{APP_NAME}</p>
+            <Logo size={28} textClassName="text-lg" />
             <p className="mt-2 text-sm text-mute">
               Place de marché de petits travaux le jour même. Gros œuvre, gaz, tableau électrique et travaux en hauteur ne sont pas proposés.
             </p>

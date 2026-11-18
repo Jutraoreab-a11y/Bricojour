@@ -20,7 +20,7 @@ export default function Intervenant() {
         <p className="text-sm text-white/70">Taux horaire</p>
         <p className="display mt-1 text-5xl text-hiviz">{formatEuros(RATE)}/h</p>
         <p className="mt-2 text-sm text-white/70">
-          Soit {formatEuros(net)} net par heure après la commission de service Bricojour (20 %). 1 h minimum par intervention. Le matériel acheté sur place vous est remboursé au centime.
+          Soit {formatEuros(net)} net par heure après la commission de service Fabrico (20 %). 1 h minimum par intervention. Le matériel acheté sur place vous est remboursé au centime.
         </p>
       </div>
 

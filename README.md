@@ -1,4 +1,4 @@
-# Bricojour
+# Fabrico
 
 PWA mobile-first de mise en relation pour petits travaux le jour même.
 Next.js 15 · Tailwind · Supabase (Postgres, Auth, Realtime, Storage) · Stripe Connect · Web Push.
@@ -42,7 +42,7 @@ Aucune mention d'assurance n'est affichée tant que `INSURANCE_INSURER`, `INSURA
 
 ## Paiements sur la plateforme et fidélité
 
-- Messagerie : téléphones, e-mails et IBAN sont masqués en base (`mask_contact_details`), impossible à contourner depuis l'application. Rappels « payer uniquement sur Bricojour » côté client et intervenant ; clause dans les CGU (article 13).
+- Messagerie : téléphones, e-mails et IBAN sont masqués en base (`mask_contact_details`), impossible à contourner depuis l'application. Rappels « payer uniquement sur Fabrico » côté client et intervenant ; clause dans les CGU (article 13).
 - Fidélité : 1 point par euro payé hors matériel ; dès 100 points, −10 % sur main-d'œuvre + frais de service (article 14 des CGU). La réduction est prise sur la marge (`transactions.discount_amount`) : le versement à l'intervenant ne change pas et il ne voit jamais la réduction (`mission_loyalty` réservé au client).
 
 ## Parcours
@@ -55,7 +55,7 @@ Aucune mention d'assurance n'est affichée tant que `INSURANCE_INSURER`, `INSURA
 
 - Client : main-d’œuvre (25 €/h, 1 h minimum facturée) + 20 % + matériel accepté au prix coûtant.
 - Intervenant : main-d’œuvre − 20 % + 100 % du matériel accepté.
-- Libellés : côté client « Frais de service et de mise en relation (20 %) », côté intervenant « Commission de service Bricojour (20 %) ».
+- Libellés : côté client « Frais de service et de mise en relation (20 %) », côté intervenant « Commission de service Fabrico (20 %) ».
 - L’intervenant ne peut jamais lire les frais client, ni à l’écran ni par l’API : ils ne sont plus dans la table `missions` et passent par `mission_client_amounts()` (client et admin uniquement).
 - Table `transactions` (une ligne par mission validée) : `gross_amount`, `platform_fee_client`, `platform_fee_provider`, `net_provider_payout`, `materials_reimbursement`, `platform_margin`. Le client lit la vue `client_transactions`, l’intervenant la vue `provider_transactions`, chacune sans les frais de l’autre.
 - Exemple 2 h : le client paie 60 €, l’intervenant reçoit 40 €, la plateforme garde 20 € (avant frais Stripe).
@@ -78,8 +78,8 @@ Aucune mention d'assurance n'est affichée tant que `INSURANCE_INSURER`, `INSURA
 
 - **Textes juridiques** : complétez `COMPANY` dans `src/lib/legal.ts` (raison sociale, SIREN, médiateur, assureur…). Les valeurs non remplies s’affichent surlignées en jaune sur `/mentions-legales`, `/conditions` et `/confidentialite`. Faites relire les trois textes par un avocat.
 
-- **Déclarations** : Bricojour ne déclare rien pour ses utilisateurs ; chaque intervenant s’engage à l’inscription à déclarer ses revenus (`users.income_declaration_accepted_at`). La plateforme garde son obligation propre de transmission annuelle à l’administration fiscale (article 242 bis du CGI, DAC7) : l’export CSV des transactions sert de base.
+- **Déclarations** : Fabrico ne déclare rien pour ses utilisateurs ; chaque intervenant s’engage à l’inscription à déclarer ses revenus (`users.income_declaration_accepted_at`). La plateforme garde son obligation propre de transmission annuelle à l’administration fiscale (article 242 bis du CGI, DAC7) : l’export CSV des transactions sert de base.
 - **Assurance** : la mention RC Pro est affichée au paiement ; elle suppose un contrat souscrit par la plateforme.
 - **CGU, CGV, mentions légales, politique de confidentialité** (adresse et photos des clients).
 - Mettre à jour `APP_NAME` dans `src/lib/config.ts` et les icônes de `public/icons`.
-# Bricojour
+# Fabrico

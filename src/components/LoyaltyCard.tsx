@@ -18,7 +18,7 @@ export default function LoyaltyCard({ points }: { points: number }) {
       <p className="mt-3 text-sm">
         {unlocked
           ? <>Votre réduction de 10 % est disponible : elle vous sera proposée à votre prochaine réservation. <Link href="/reserver" className="font-semibold underline">Réserver</Link></>
-          : <>Encore {LOYALTY.threshold - balance} points pour débloquer −10 % sur votre prochaine intervention. 1 € payé sur Bricojour = 1 point.</>}
+          : <>Encore {LOYALTY.threshold - balance} points pour débloquer −10 % sur votre prochaine intervention. 1 € payé sur Fabrico = 1 point.</>}
       </p>
     </section>
   )

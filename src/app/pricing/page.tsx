@@ -6,7 +6,7 @@ import { insuranceActive } from '@/lib/launch'
 
 export const metadata = {
   title: 'Transparence des tarifs',
-  description: 'Comment est calculé le prix d’une intervention Bricojour, côté particulier et côté intervenant.',
+  description: 'Comment est calculé le prix d’une intervention Fabrico, côté particulier et côté intervenant.',
 }
 
 const RATE = 2500
@@ -27,7 +27,7 @@ export default function Pricing() {
     <Page>
       <h1 className="display text-4xl">Transparence des tarifs</h1>
       <p className="mt-3 text-mute">
-        Pas de devis, pas d’abonnement. Bricojour est une place de marché : elle se rémunère uniquement par une commission prélevée sur chaque intervention payée.
+        Pas de devis, pas d’abonnement. Fabrico est une place de marché : elle se rémunère uniquement par une commission prélevée sur chaque intervention payée.
       </p>
 
       <section className="mt-8">
@@ -62,19 +62,19 @@ export default function Pricing() {
           <Row dt="Matériel remboursé à 100 %" dd={`+ ${formatEuros(ex.materials)}`} />
           <Row strong dt="Vous recevez" dd={formatEuros(ex.payout)} />
         </dl>
-        <p className="mt-3 text-xs text-mute">Versé par Stripe dès que le client valide. Vous déclarez vous-même vos revenus : Bricojour ne fait aucune déclaration à votre place.</p>
+        <p className="mt-3 text-xs text-mute">Versé par Stripe dès que le client valide. Vous déclarez vous-même vos revenus : Fabrico ne fait aucune déclaration à votre place.</p>
       </section>
 
       <section className="mt-8">
         <h2 className="text-xl font-bold">Programme de fidélité</h2>
         <p className="mt-2 text-[15px]">
-          Chaque euro payé sur Bricojour (hors matériel) rapporte 1 point. Dès 100 points, vous bénéficiez de 10 % de réduction sur la main-d’œuvre et les frais de service de votre prochaine intervention.
-          Sur l’exemple ci-dessus, la réduction serait de {formatEuros(loyaltyDiscount(ex.labor, ex.feeClient))}. Elle est prise en charge par Bricojour : le versement à l’intervenant ne change pas.
+          Chaque euro payé sur Fabrico (hors matériel) rapporte 1 point. Dès 100 points, vous bénéficiez de 10 % de réduction sur la main-d’œuvre et les frais de service de votre prochaine intervention.
+          Sur l’exemple ci-dessus, la réduction serait de {formatEuros(loyaltyDiscount(ex.labor, ex.feeClient))}. Elle est prise en charge par Fabrico : le versement à l’intervenant ne change pas.
         </p>
       </section>
 
       <section className="mt-8">
-        <h2 className="text-xl font-bold">Ce que garde Bricojour</h2>
+        <h2 className="text-xl font-bold">Ce que garde Fabrico</h2>
         <p className="mt-2 text-[15px]">
           Sur cet exemple, {formatEuros(ex.margin)} : les {formatEuros(ex.feeClient)} de frais côté particulier et les {formatEuros(ex.feeProvider)} de commission côté intervenant.
           Ils financent la mise en relation, le paiement sécurisé{insuranceActive() ? ', l’assurance' : ''} et le service client. Les frais bancaires de Stripe sont pris sur cette part.

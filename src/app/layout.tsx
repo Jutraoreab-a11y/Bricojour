@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   description: 'Petite plomberie, parquet, montage, luminaire : un intervenant vérifié le jour même, prix à l’heure affiché.',
   manifest: '/manifest.webmanifest',
   appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: 'default' },
-  icons: { icon: '/icons/icon-192.png', apple: '/icons/apple-touch-icon.png' },
+  icons: { icon: [{ url: '/icons/logo.svg', type: 'image/svg+xml' }, { url: '/icons/icon-192.png', sizes: '192x192' }], apple: '/icons/apple-touch-icon.png' },
 }
 
 export const viewport: Viewport = {
