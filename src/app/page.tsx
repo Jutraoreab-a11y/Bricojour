@@ -5,6 +5,7 @@ import { getPlatformRating } from '@/lib/catalog'
 import { LEGAL_LINKS } from '@/components/LegalFooter'
 import PrelaunchBanner from '@/components/PrelaunchBanner'
 import { insuranceActive } from '@/lib/launch'
+import Promesse from '@/components/Promesse'
 
 // Page publique : aucune connexion requise, rendue en statique et rafraîchie toutes les 10 min.
 export const revalidate = 600
@@ -89,6 +90,8 @@ export default async function Landing() {
 
           <WorkOrder rating={rating} />
         </section>
+
+        <Promesse />
 
         <section className="border-y border-line bg-white" aria-labelledby="benefits-title">
           <div className="mx-auto max-w-[1200px] px-5 py-16 lg:px-10 lg:py-20">
