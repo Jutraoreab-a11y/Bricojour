@@ -3,16 +3,18 @@ import { dispatchMission } from '@/lib/matching'
 import { releasePayment, settleMission } from '@/lib/payments'
 import { sendPush } from '@/lib/push'
 import { SEARCH_TIMEOUT_HOURS } from '@/lib/config'
-import { json } from '@/lib/http'
+import { json, logError } from '@/lib/http'
 
 /**
- * Toutes les 5 minutes (Vercel Cron) :
+ * Toutes les 5 minutes (vercel.json, exécuté par l’hébergeur) :
  *  1. relance la diffusion des missions en recherche (nouveaux intervenants disponibles) ;
  *  2. annule les recherches trop longues et libère la carte ;
  *  3. rejoue les paiements qui ont échoué après validation.
  */
 export async function GET(req: Request) {
-  if (req.headers.get('authorization') !== `Bearer ${process.env.CRON_SECRET}`) {
+  const secret = process.env.CRON_SECRET
+  // Sans secret configuré, la tâche est fermée (sinon « Bearer undefined » l'ouvrirait à tous).
+  if (!secret || req.headers.get('authorization') !== `Bearer ${secret}`) {
     return json({ error: 'non autorisé' }, 401)
   }
   const admin = createAdminClient()
@@ -37,7 +39,7 @@ export async function GET(req: Request) {
     .neq('status', 'transferred').not('stripe_payment_intent_id', 'is', null)
   let settled = 0
   for (const t of unsettled ?? []) {
-    try { await settleMission(t.mission_id); settled++ } catch (e) { console.error('cron settle', t.mission_id, e) }
+    try { await settleMission(t.mission_id); settled++ } catch (e) { logError(`paiement ${t.mission_id}`, e) }
   }
 
   // Conservation annoncée : messages supprimés 12 mois après la fermeture de la discussion
@@ -46,6 +48,9 @@ export async function GET(req: Request) {
   if (oldChats?.length) {
     await admin.from('chat_messages').delete().in('chat_id', oldChats.map((c) => c.id))
   }
+
+  // Sessions de plus de 30 jours : reconnexion obligatoire
+  await admin.rpc('purge_old_sessions')
 
   return json({ expired: expired?.length ?? 0, notified, settled, purgedChats: oldChats?.length ?? 0 })
 }

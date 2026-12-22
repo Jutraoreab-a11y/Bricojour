@@ -1,14 +1,15 @@
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sendPush } from '@/lib/push'
-import { errorMessage, json } from '@/lib/http'
+import { errorMessage, isUuid, json } from '@/lib/http'
 
 export async function POST(req: Request) {
   const supabase = await createClient()
   const { data: isAdmin } = await supabase.rpc('is_admin')
   if (!isAdmin) return json({ message: 'Accès refusé.' }, 403)
 
-  const { workerId, categoryId, status } = await req.json().catch(() => ({}))
+  const { workerId, categoryId, status } = (await req.json().catch(() => null)) ?? {}
+  if (!isUuid(workerId) || !isUuid(categoryId)) return json({ message: 'Demande invalide.' }, 400)
   if (!['approved', 'rejected'].includes(status)) return json({ message: 'Statut invalide.' }, 400)
 
   const { error } = await createAdminClient().from('worker_categories')

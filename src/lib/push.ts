@@ -4,6 +4,13 @@ import { createAdminClient } from './supabase/admin'
 
 let configured = false
 
+/** Services de notification des navigateurs : le serveur n'appelle jamais une autre adresse. */
+const PUSH_HOSTS = /(^|\.)(googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com)$/
+export function isPushEndpoint(v: unknown): v is string {
+  if (typeof v !== 'string' || v.length > 1000) return false
+  try { const u = new URL(v); return u.protocol === 'https:' && !u.port && PUSH_HOSTS.test(u.hostname) } catch { return false }
+}
+
 export type PushPayload = { title: string; body: string; url: string }
 
 export async function sendPush(userIds: string[], payload: PushPayload) {
@@ -20,7 +27,7 @@ export async function sendPush(userIds: string[], payload: PushPayload) {
   const { data: subs } = await admin.from('push_subscriptions').select('*').in('user_id', userIds)
 
   await Promise.all(
-    (subs ?? []).map(async (s) => {
+    (subs ?? []).filter((s) => isPushEndpoint(s.endpoint)).map(async (s) => {
       try {
         await webpush.sendNotification(
           { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },

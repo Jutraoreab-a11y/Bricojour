@@ -1,7 +1,8 @@
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 
-const csv = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`
+// Un nom commençant par = + - @ serait lu comme une formule par Excel.
+const csv = (v: unknown) => `"${String(v ?? '').replace(/^(?=[=+@\t\r]|-(?![\d.]))/, "'").replace(/"/g, '""')}"`
 const eur = (cents: number) => (cents / 100).toFixed(2)
 
 /** Export comptable : une ligne par transaction (montants en euros). */

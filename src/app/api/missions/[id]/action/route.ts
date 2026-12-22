@@ -3,7 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { sendPush } from '@/lib/push'
 import { releasePayment, settleMission } from '@/lib/payments'
 import { formatEuros, loyaltyDiscount } from '@/lib/money'
-import { errorMessage, json } from '@/lib/http'
+import { errorMessage, isUuid, json, logError, rateLimited, tooMany } from '@/lib/http'
 
 /** Toutes les transitions de mission passent par ici (RPC sécurisées + effets de bord). */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -11,8 +11,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return json({ ok: false, message: 'Session expirée. Reconnectez-vous.' }, 401)
+  if (!isUuid(id)) return json({ ok: false, message: 'Mission introuvable.' }, 404)
+  if (rateLimited(`action:${user.id}`, 40)) return tooMany()
 
-  const body = await req.json().catch(() => ({}))
+  const body = (await req.json().catch(() => null)) ?? {}
   const admin = createAdminClient()
   const load = async () => (await admin.from('missions').select('*').eq('id', id).single()).data
 
@@ -39,16 +41,18 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         return json({ ok: true })
       }
       case 'complete': {
+        const hours = Number(body.hours)
+        if (!Number.isFinite(hours) || hours <= 0 || hours > 12) return json({ ok: false, message: 'Durée invalide.' }, 400)
         const expenses = Array.isArray(body.expenses)
           ? body.expenses.slice(0, 10).map((e: { label?: unknown; amountCents?: unknown; photoPath?: unknown }) => ({
               label: String(e.label ?? '').trim().slice(0, 120),
               amount_cents: Math.round(Number(e.amountCents) || 0),
-              photo_path: typeof e.photoPath === 'string' ? e.photoPath : null,
+              photo_path: typeof e.photoPath === 'string' && e.photoPath.startsWith(`${user.id}/`) ? e.photoPath : null,
             }))
           : []
         const { error } = await supabase.rpc('submit_completion', {
           p_mission_id: id,
-          p_actual_hours: Number(body.hours),
+          p_actual_hours: hours,
           p_expenses: expenses,
         })
         if (error) throw error
@@ -69,7 +73,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
           await settleMission(id)
         } catch (e) {
           // La validation est acquise ; la tâche planifiée retentera le paiement.
-          console.error('settleMission', id, e)
+          logError(`paiement ${id}`, e)
         }
         const m = await load()
         if (m?.worker_id) await sendPush([m.worker_id], { title: 'Mission validée', body: `${formatEuros(m.worker_payout_cents)} en route vers votre compte.`, url: `/pro/missions/${id}` })

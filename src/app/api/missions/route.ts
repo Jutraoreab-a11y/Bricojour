@@ -5,7 +5,7 @@ import { MATERIAL_MAX_CENTS } from '@/lib/config'
 import { clientPrice } from '@/lib/money'
 import { TERMS_VERSION } from '@/lib/legal'
 import { bookingsOpen } from '@/lib/launch'
-import { errorMessage, json } from '@/lib/http'
+import { errorMessage, json, rateLimited, tooMany } from '@/lib/http'
 
 const SLOTS = ['asap', 'morning', 'afternoon', 'evening']
 
@@ -20,6 +20,7 @@ export async function POST(req: Request) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return json({ message: 'Connectez-vous pour réserver.' }, 401)
+  if (rateLimited(`mission:${user.id}`, 5)) return tooMany()
 
   const b = await req.json().catch(() => null)
   const lat = Number(b?.lat), lng = Number(b?.lng), hours = Number(b?.estimatedHours)
@@ -27,6 +28,8 @@ export async function POST(req: Request) {
     return json({ message: 'Adresse invalide.' }, 400)
   }
   if (typeof b.title !== 'string' || b.title.trim().length < 3) return json({ message: 'Décrivez le problème en quelques mots.' }, 400)
+  if (!Number.isFinite(hours) || hours <= 0 || hours > 12) return json({ message: 'Durée invalide.' }, 400)
+  if (typeof b.address !== 'string' || b.address.trim().length < 5) return json({ message: 'Adresse invalide.' }, 400)
   if (!SLOTS.includes(b.slot)) return json({ message: 'Créneau invalide.' }, 400)
   if (b.acceptTerms !== true) return json({ message: 'Acceptez les conditions générales pour réserver.' }, 400)
 
@@ -42,7 +45,7 @@ export async function POST(req: Request) {
     category_id: cat.id,
     title: b.title.trim().slice(0, 120),
     description: typeof b.description === 'string' ? b.description.trim().slice(0, 2000) || null : null,
-    address: String(b.address ?? '').slice(0, 300),
+    address: b.address.trim().slice(0, 300),
     location: `SRID=4326;POINT(${lng} ${lat})`,
     photo_paths: photoPaths,
     estimated_hours: hours,
@@ -87,6 +90,6 @@ export async function POST(req: Request) {
     return json({ missionId: mission.id, clientSecret: pi.client_secret, amount })
   } catch (e) {
     await createAdminClient().from('missions').update({ status: 'cancelled', cancelled_at: new Date().toISOString() }).eq('id', mission.id)
-    return json({ message: `Paiement indisponible : ${errorMessage(e)}` }, 502)
+    return json({ message: `Paiement indisponible. ${errorMessage(e)}` }, 502)
   }
 }

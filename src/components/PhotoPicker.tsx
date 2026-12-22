@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import SignedImage from './SignedImage'
 
+const TYPES: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/heic': 'heic', 'image/heif': 'heif' }
 const MAX_BYTES = 8 * 1024 * 1024
 
 export default function PhotoPicker({ bucket, max, paths, onAdd, onRemove, addLabel = 'Ajouter une photo' }: {
@@ -29,9 +30,9 @@ export default function PhotoPicker({ bucket, max, paths, onAdd, onRemove, addLa
     if (!user) { setError('Connectez-vous pour ajouter des photos (vous pouvez aussi continuer sans).'); setBusy(false); return }
 
     for (const file of files) {
-      if (!file.type.startsWith('image/')) { setError('Seules les photos sont acceptées.'); continue }
+      const ext = TYPES[file.type]
+      if (!ext) { setError('Formats acceptés : JPG, PNG, WebP ou HEIC.'); continue }
       if (file.size > MAX_BYTES) { setError('Photo trop lourde : 8 Mo maximum.'); continue }
-      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '')
       const path = `${user.id}/${crypto.randomUUID()}.${ext}`
       const { error: upErr } = await supabase.storage.from(bucket).upload(path, file, { contentType: file.type })
       if (upErr) { setError('Envoi impossible. Vérifiez votre connexion et réessayez.'); continue }
@@ -58,7 +59,7 @@ export default function PhotoPicker({ bucket, max, paths, onAdd, onRemove, addLa
         ))}
         {paths.length < max && (
           <label className="grid aspect-square cursor-pointer place-items-center rounded-[12px] border-2 border-dashed border-line bg-white p-2 text-center text-xs font-semibold text-mute hover:border-ink">
-            <input type="file" accept="image/*" multiple={max - paths.length > 1} className="sr-only" onChange={handle} disabled={busy} />
+            <input type="file" accept={Object.keys(TYPES).join(',')} multiple={max - paths.length > 1} className="sr-only" onChange={handle} disabled={busy} />
             {busy ? 'Envoi…' : <span><span className="block text-2xl leading-none text-ink">+</span>{addLabel}</span>}
           </label>
         )}

@@ -27,7 +27,7 @@ export default function AuthForm({ mode, next, initialRole, linkError }: {
     if (!supabaseReady()) { setError('La connexion n’est pas encore configurée sur cet environnement.'); return }
     setBusy(true)
     const fallback = role === 'worker' ? '/handyman/dashboard' : '/client/dashboard'
-    const target = next?.startsWith('/') ? next : fallback
+    const target = next && /^\/(?![/\\])/.test(next) ? next : fallback
     const back = new URLSearchParams({ next: target })
     if (isSignup && role === 'worker') back.set('role', 'worker')
     const { error: err } = await createClient().auth.signInWithOAuth({

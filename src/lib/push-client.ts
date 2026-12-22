@@ -9,7 +9,7 @@ function urlBase64ToUint8Array(base64: string) {
 export type PushResult = 'ok' | 'denied' | 'unsupported' | 'login'
 
 export function pushSupported() {
-  return typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
+  return !!process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
 }
 
 /** Demande la permission (si besoin), abonne l'appareil et l'enregistre côté serveur. */

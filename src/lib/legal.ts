@@ -27,8 +27,7 @@ export const LEGAL_DOCS: Record<'mentions' | 'conditions' | 'confidentialite', L
       {
         "h": "Hébergement",
         "p": [
-          "Application hébergée par Vercel Inc., 440 N Barranca Avenue #4133, Covina, CA 91723, États-Unis.",
-          "Base de données et fichiers hébergés par Supabase Inc., sur des serveurs situés dans l’Union européenne.",
+          "Application, base de données et fichiers hébergés par Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen, Allemagne, sur un serveur situé à Helsinki (Finlande), dans l’Union européenne.",
           "Paiements traités par Stripe Payments Europe, Limited, 1 Grand Canal Street Lower, Grand Canal Dock, Dublin, D02 H210, Irlande."
         ]
       },
@@ -233,7 +232,7 @@ export const LEGAL_DOCS: Record<'mentions' | 'conditions' | 'confidentialite', L
         "h": "Qui reçoit vos données",
         "p": [
           "L’intervenant qui accepte votre mission reçoit votre nom, l’adresse exacte et les photos. Avant acceptation, les intervenants alertés ne voient que le code postal, la ville et la distance.",
-          "Nos prestataires techniques : Stripe (paiement et vérification d’identité), Supabase (base de données), Vercel (hébergement).",
+          "Nos prestataires techniques : Stripe (paiement et vérification d’identité), Google (connexion à votre compte), Hetzner (hébergement et base de données, dans l’Union européenne).",
           {
             "when": "insured",
             "text": "Notre assureur, en cas de sinistre."

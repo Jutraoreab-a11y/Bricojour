@@ -1,6 +1,6 @@
 /**
  * Identité légale, assurance et état de préparation au lancement.
- * Tout se règle par variables d'environnement (Vercel > Settings > Environment Variables),
+ * Tout se règle par variables d'environnement (FAUCONDEV › Déploiement › Variables),
  * sans modifier le code. Un redéploiement est nécessaire après modification.
  */
 
@@ -76,8 +76,8 @@ export function launchChecklist(): { legal: Check[]; technical: Check[]; optiona
   return {
     legal: legalChecks(),
     technical: [
-      { label: 'Base Supabase réelle', ok: !!supabaseUrl && !/placeholder|xxxx/.test(supabaseUrl), how: 'NEXT_PUBLIC_SUPABASE_URL', required: true },
-      { label: 'Clé serveur Supabase', ok: !!env('SUPABASE_SERVICE_ROLE_KEY'), how: 'SUPABASE_SERVICE_ROLE_KEY', required: true },
+      { label: 'Base de données', ok: !!supabaseUrl && !/placeholder|xxxx/.test(supabaseUrl), how: 'NEXT_PUBLIC_SUPABASE_URL', required: true },
+      { label: 'Clé serveur de la base', ok: !!env('SUPABASE_SERVICE_ROLE_KEY'), how: 'SUPABASE_SERVICE_ROLE_KEY', required: true },
       { label: 'Clés Stripe', ok: !!env('STRIPE_SECRET_KEY') && !!env('NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY'), how: 'STRIPE_SECRET_KEY, NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY', required: true },
       { label: 'Webhooks Stripe', ok: !!env('STRIPE_WEBHOOK_SECRET') && !!env('STRIPE_CONNECT_WEBHOOK_SECRET'), how: 'STRIPE_WEBHOOK_SECRET, STRIPE_CONNECT_WEBHOOK_SECRET', required: true },
       { label: 'Tâche planifiée sécurisée', ok: !!env('CRON_SECRET'), how: 'CRON_SECRET', required: true },
