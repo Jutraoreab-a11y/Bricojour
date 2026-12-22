@@ -11,6 +11,12 @@ const PRIVATE = ['/missions', '/chat', '/pro', '/admin']
 const isPrivate = (path: string) => PRIVATE.some((p) => path === p || path.startsWith(`${p}/`))
 
 export async function proxy(request: NextRequest) {
+  // HTTPS obligatoire : l'hébergeur transmet le protocole d'origine.
+  const host = request.headers.get('x-forwarded-host') ?? request.headers.get('host')
+  if (request.headers.get('x-forwarded-proto') === 'http' && host && !/^(localhost|127\.0\.0\.1)(:|$)/.test(host)) {
+    return NextResponse.redirect(`https://${host}${request.nextUrl.pathname}${request.nextUrl.search}`, 308)
+  }
+
   let response = NextResponse.next({ request })
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
