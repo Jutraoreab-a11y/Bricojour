@@ -11,7 +11,8 @@ import { clientPrice, formatEuros, formatHours, loyaltyDiscount } from '@/lib/mo
 import { SLOT_LABEL } from '@/lib/status'
 import type { Category } from '@/lib/types'
 
-const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? '')
+const STRIPE_KEY = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
+const stripePromise = STRIPE_KEY ? loadStripe(STRIPE_KEY) : null
 type Slot = keyof typeof SLOT_LABEL
 const DRAFT_KEY = 'fabrico-booking-draft'
 type Draft = { categoryId: number; title: string; description: string; hours: number; slot: Slot; address: Address }
@@ -25,9 +26,10 @@ const IDEAS: Record<string, string[]> = {
   'sols-parquet': ['Lame de parquet décollée', 'Plinthe à recoller'],
 }
 
-export default function BookingFlow({ categories, initialSlug, resume, insured, open, loyaltyPoints }: {
+export default function BookingFlow({ categories, initialSlug, initialHours, resume, insured, open, loyaltyPoints }: {
   categories: Category[]
   initialSlug?: string
+  initialHours?: number
   resume?: boolean
   insured: boolean
   open: boolean
@@ -39,7 +41,12 @@ export default function BookingFlow({ categories, initialSlug, resume, insured, 
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [photos, setPhotos] = useState<string[]>([])
-  const [hours, setHours] = useState(1)
+  const [hours, setHours] = useState(() => {
+    // Durée choisie dans le calculateur, ramenée aux demi-heures permises par la catégorie.
+    if (!initial) return 1
+    const h = Math.round((initialHours ?? 1) * 2) / 2
+    return Math.min(Math.max(h, Number(initial.min_billed_hours)), Number(initial.max_hours))
+  })
   const [slot, setSlot] = useState<Slot>('asap')
   const [address, setAddress] = useState<Address | null>(null)
   const [payment, setPayment] = useState<{ missionId: string; clientSecret: string; amount: number } | null>(null)
@@ -105,7 +112,8 @@ export default function BookingFlow({ categories, initialSlug, resume, insured, 
   }
 
   return (
-    <div>
+    <div className="mx-auto max-w-2xl lg:grid lg:max-w-none lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-14">
+      <div>
       <div className="flex gap-1" aria-hidden>
         {STEPS.map((s, i) => <div key={s} className={`h-1.5 flex-1 rounded-full ${i <= step ? 'bg-hiviz' : 'bg-line'}`} />)}
       </div>
@@ -113,9 +121,9 @@ export default function BookingFlow({ categories, initialSlug, resume, insured, 
 
       {step === 0 && (
         <section>
-          <h1 className="display mt-2 text-4xl">Qu’est-ce qui est cassé ?</h1>
+          <h1 className="display mt-2 text-4xl lg:text-5xl">Qu’est-ce qui est cassé ?</h1>
           <p className="mt-3 text-mute">Prix de la main-d’œuvre, plus 20 % de frais de service et de mise en relation.</p>
-          <div className="mt-5 grid gap-2">
+          <div className="mt-6 grid gap-3 sm:grid-cols-2">
             {categories.map((c) => (
               <button key={c.id} onClick={() => { setCategoryId(c.id); setHours(Number(c.min_billed_hours)); setStep(1) }}
                 className={`rounded-[20px] border-2 bg-surface p-5 text-left ${c.id === categoryId ? 'border-hiviz' : 'border-line hover:border-mute'}`}>
@@ -132,7 +140,7 @@ export default function BookingFlow({ categories, initialSlug, resume, insured, 
         <section>
           <h1 className="display mt-2 text-3xl">{category.name}</h1>
           <label htmlFor="title" className="label mt-5">En quelques mots</label>
-          <input id="title" className="field" maxLength={120} placeholder="Ex. : fuite sous l’évier de la cuisine"
+          <input id="title" className="field" maxLength={120} placeholder="Dites ce qui ne va pas"
             value={title} onChange={(e) => setTitle(e.target.value)} />
           {!title && (
             <div className="mt-2 flex flex-wrap gap-2" aria-label="Suggestions">
@@ -157,7 +165,7 @@ export default function BookingFlow({ categories, initialSlug, resume, insured, 
           <p className="mt-1 text-xs text-mute">Estimation frais de service et de mise en relation inclus. Seules les heures réellement effectuées vous seront facturées, avec un minimum de {formatHours(Number(category.min_billed_hours))}.</p>
 
           <p className="label mt-5">Quand, aujourd’hui ?</p>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {slots.map((s) => (
               <button key={s} type="button" aria-pressed={chosenSlot === s} onClick={() => setSlot(s)}
                 className={`min-h-12 rounded-full border-2 px-2 text-sm font-semibold ${chosenSlot === s ? 'border-hiviz bg-hiviz text-night' : 'border-line bg-surface'}`}>
@@ -264,6 +272,28 @@ export default function BookingFlow({ categories, initialSlug, resume, insured, 
           )}
         </section>
       )}
+      </div>
+
+      <aside aria-label="Votre demande" className="hidden overflow-hidden rounded-[24px] border border-line bg-surface lg:sticky lg:top-28 lg:block">
+        <div className="tape h-6" aria-hidden />
+        <div className="p-6">
+          <h2 className="display text-xl">Votre demande</h2>
+          {!category ? <p className="mt-3 text-mute">Choisissez un type de travaux : le prix estimé s’affiche ici.</p> : (
+            <>
+              <dl className="mt-4 space-y-3 text-sm">
+                <div><dt className="text-mute">Travaux</dt><dd className="break-words font-semibold">{title.trim() || category.name}</dd></div>
+                <div><dt className="text-mute">Durée et créneau</dt><dd className="font-semibold">{formatHours(hours)}, {SLOT_LABEL[chosenSlot].toLowerCase()}</dd></div>
+                {address && <div><dt className="text-mute">Adresse</dt><dd className="font-semibold">{address.label}</dd></div>}
+              </dl>
+              <div className="mt-5 border-t border-line pt-4">
+                <p className="text-sm text-mute">Estimation, frais inclus</p>
+                <p className="display mt-1 text-4xl tabular-nums text-hiviz">{formatEuros((estimate?.total ?? 0) - discount)}</p>
+              </div>
+            </>
+          )}
+          <p className="mt-5 border-t border-line pt-4 text-sm text-mute">Votre carte n’est débitée qu’après votre validation.</p>
+        </div>
+      </aside>
     </div>
   )
 }

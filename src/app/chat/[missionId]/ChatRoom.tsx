@@ -19,14 +19,22 @@ export default function ChatRoom({ chatId, userId, initial, closesAt, otherName,
 
   const add = (msg: ChatMessage) => setMessages((m) => (m.some((x) => x.id === msg.id) ? m : [...m, msg]))
 
+  // Nouveaux messages : relus toutes les 4 secondes tant que la discussion est à l'écran.
   useEffect(() => {
-    const supabase = createClient()
-    const ch = supabase
-      .channel(`chat-${chatId}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages', filter: `chat_id=eq.${chatId}` },
-        (p) => add(p.new as ChatMessage))
-      .subscribe()
-    return () => { supabase.removeChannel(ch) }
+    let busy = false
+    const poll = async () => {
+      if (busy || document.visibilityState !== 'visible') return
+      busy = true
+      const { data } = await createClient().from('chat_messages').select('*')
+        .eq('chat_id', chatId).order('created_at', { ascending: false }).limit(50)
+      busy = false
+      if (data?.length) setMessages((m) => {
+        const fresh = (data as ChatMessage[]).filter((x) => !m.some((y) => y.id === x.id)).reverse()
+        return fresh.length ? [...m, ...fresh] : m
+      })
+    }
+    const t = setInterval(() => { poll().catch(() => { busy = false }) }, 4000)
+    return () => clearInterval(t)
   }, [chatId])
 
   useEffect(() => { bottom.current?.scrollIntoView({ behavior: 'smooth' }) }, [messages.length])
@@ -58,7 +66,7 @@ export default function ChatRoom({ chatId, userId, initial, closesAt, otherName,
   }
 
   return (
-    <div className="flex h-dvh flex-col bg-concrete">
+    <div className="mx-auto flex h-dvh max-w-4xl flex-col bg-concrete md:border-x md:border-line">
       <header className="flex items-center gap-3 border-b border-line bg-surface px-4 pb-3 pt-[calc(env(safe-area-inset-top)+12px)]">
         <Link href={backHref} aria-label="Retour" className="grid h-10 w-10 place-items-center rounded-full bg-concrete text-lg">‹</Link>
         <div className="min-w-0">
@@ -82,7 +90,7 @@ export default function ChatRoom({ chatId, userId, initial, closesAt, otherName,
           const mine = m.sender_id === userId
           return (
             <li key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
-              <div className={`max-w-[80%] rounded-[18px] px-4 py-2 text-[15px] ${mine ? 'rounded-br-[6px] bg-raised text-ink' : 'rounded-bl-[6px] bg-surface'}`}>
+              <div className={`max-w-[80%] break-words md:max-w-[60%] rounded-[18px] px-4 py-2 text-[15px] ${mine ? 'rounded-br-[6px] bg-raised text-ink' : 'rounded-bl-[6px] bg-surface'}`}>
                 {m.photo_path && <SignedImage bucket="chat-photos" path={m.photo_path} alt="Photo envoyée" className="mb-1 h-48 w-56 rounded-[12px]" />}
                 {m.body && <p className="whitespace-pre-line">{m.body}</p>}
                 {m.masked && <p className={`mt-1 text-[11px] italic ${mine ? 'text-mute' : 'text-mute'}`}>Coordonnées masquées pour votre sécurité.</p>}

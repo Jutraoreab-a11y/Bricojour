@@ -5,7 +5,7 @@ export const metadata = { title: 'Conditions générales' }
 
 export default function LegalPage() {
   return (
-    <Page>
+    <Page text>
       <LegalDocView doc="conditions" />
     </Page>
   )

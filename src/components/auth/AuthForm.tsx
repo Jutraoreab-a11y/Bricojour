@@ -11,14 +11,13 @@ type AuthFailure = { status?: number; code?: string }
 
 const supabaseReady = () => !!process.env.NEXT_PUBLIC_SUPABASE_URL && !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 
-/** Mêmes messages que l'adresse ait un compte ou non. */
 function explain(e: AuthFailure, otherwise: string) {
   if (e.status === 429 || e.code?.startsWith('over_')) return 'Trop de tentatives. Patientez un peu avant de réessayer.'
   if (!e.status || e.status >= 500) return 'La connexion est indisponible pour le moment. Réessayez dans un instant.'
   return otherwise
 }
 
-/** Inscription et connexion : e-mail et mot de passe, code reçu par e-mail, ou Google. */
+/** Google, ou e-mail et mot de passe, puis on entre. Un code n'est envoyé que pour un mot de passe oublié. */
 export default function AuthForm({ mode, next, initialRole, linkError, startWithCode }: {
   mode: 'login' | 'signup'
   next?: string
@@ -37,7 +36,7 @@ export default function AuthForm({ mode, next, initialRole, linkError, startWith
   const [accepted, setAccepted] = useState(false)
   const [busy, setBusy] = useState(false)
   const [wait, setWait] = useState(0)
-  const [error, setError] = useState(linkError ? 'Ce lien a expiré ou a été ouvert sur un autre appareil. Demandez un code.' : '')
+  const [error, setError] = useState(linkError ? 'Ce lien a expiré ou a été ouvert sur un autre appareil. Reconnectez-vous.' : '')
 
   useEffect(() => {
     if (wait <= 0) return
@@ -69,8 +68,7 @@ export default function AuthForm({ mode, next, initialRole, linkError, startWith
     if (step === 'code') {
       const { error: err } = await auth.verifyOtp({ email: mail, token: code, type: 'email' })
       if (err) { setError(explain(err, 'Code incorrect ou expiré.')); return }
-      if (isSignup && role === 'worker') await fetch('/api/account/role', { method: 'POST' }).catch(() => {})
-      enter(!isSignup && byCode ? '/compte?mdp=1' : target)
+      enter('/compte?mdp=1')
       return
     }
     if (isSignup && name.trim().length < 2) { setError('Entrez votre prénom.'); return }
@@ -80,21 +78,18 @@ export default function AuthForm({ mode, next, initialRole, linkError, startWith
       if (!accepted) { setError('Cochez la case pour accepter les conditions.'); return }
       const { data, error: err } = await auth.signUp({
         email: mail, password,
-        options: { emailRedirectTo: callback(), data: { full_name: name.trim(), role } },
+        options: { data: { full_name: name.trim(), role } },
       })
-      // Adresse déjà inscrite : on envoie un code de connexion, sans le révéler à l'écran.
-      if (err?.code === 'user_already_exists') { await sendCode(); return }
-      if (err) { setError(explain(err, 'Inscription impossible pour le moment.')); return }
-      if (data.session) { enter(); return }
-      toCodeStep()
+      if (err?.code === 'user_already_exists') { setError('Un compte existe déjà avec cette adresse. Connectez-vous, avec Google ou votre mot de passe.'); return }
+      if (err || !data.session) { setError(explain(err ?? { status: 500 }, 'Inscription impossible pour le moment.')); return }
+      enter()
       return
     }
     if (byCode) { await sendCode(); return }
     if (!password) { setError('Entrez votre mot de passe.'); return }
     const { error: err } = await auth.signInWithPassword({ email: mail, password })
     if (!err) { enter(); return }
-    if (err.code === 'email_not_confirmed') { await sendCode(); return }
-    setError(explain(err, 'E-mail ou mot de passe incorrect.'))
+    setError(explain(err, 'E-mail ou mot de passe incorrect. Si vous vous êtes inscrit avec Google, utilisez le bouton Google.'))
   }
 
   async function submit(e: React.FormEvent) {
@@ -124,7 +119,7 @@ export default function AuthForm({ mode, next, initialRole, linkError, startWith
       <form onSubmit={submit} noValidate>
         <h1 className="display text-4xl">Votre code</h1>
         <p className="mt-3 text-mute">
-          Si <strong className="break-words text-ink">{mail}</strong> peut recevoir un code, il vient de partir. Pensez à regarder les indésirables.
+          Si un compte existe pour <strong className="break-words text-ink">{mail}</strong>, un code vient d’y être envoyé. Pensez à regarder les indésirables.
         </p>
         <div className="sheet mt-6">
           <label htmlFor="code" className="label">Code à 6 chiffres</label>
@@ -132,7 +127,7 @@ export default function AuthForm({ mode, next, initialRole, linkError, startWith
             onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
             className="field display !py-4 text-center !text-3xl tabular-nums tracking-[0.35em]" />
           {alert}
-          <button className="btn-primary mt-5" disabled={busy || code.length < 6}>{busy ? 'Vérification…' : 'Entrer dans mon espace'}</button>
+          <button className="btn-primary mt-5" disabled={busy || code.length < 6}>{busy ? 'Vérification…' : 'Choisir un nouveau mot de passe'}</button>
           <div className="mt-3 flex flex-wrap justify-between gap-x-4 text-sm font-semibold text-plaster">
             <button type="button" className="min-h-11 underline underline-offset-4" onClick={() => { setStep('form'); setError('') }}>Changer d’adresse</button>
             <button type="button" className="min-h-11 underline underline-offset-4 disabled:text-mute disabled:no-underline" disabled={wait > 0 || busy}
@@ -147,10 +142,10 @@ export default function AuthForm({ mode, next, initialRole, linkError, startWith
 
   return (
     <div>
-      <h1 className="display text-4xl">{isSignup ? 'Créez votre compte' : byCode ? 'Recevez un code' : 'Bon retour'}</h1>
+      <h1 className="display text-4xl">{isSignup ? 'Créez votre compte' : byCode ? 'Mot de passe oublié' : 'Bon retour'}</h1>
       <p className="mt-3 text-mute">
-        {isSignup ? 'Gratuit, en une minute. Votre adresse e-mail est confirmée par un code.'
-          : byCode ? 'Un code à 6 chiffres vous connecte, puis vous choisissez un nouveau mot de passe.'
+        {isSignup ? 'Gratuit. Avec Google, ou avec votre e-mail et un mot de passe.'
+          : byCode ? 'Nous vous envoyons un code pour vérifier que c’est bien vous, puis vous choisissez un nouveau mot de passe.'
           : 'Connectez-vous pour retrouver vos demandes et vos missions.'}
       </p>
 
@@ -207,7 +202,7 @@ export default function AuthForm({ mode, next, initialRole, linkError, startWith
         </button>
         {!isSignup && (
           <button type="button" className="mt-2 min-h-11 w-full text-sm font-semibold text-plaster underline underline-offset-4" onClick={() => { setByCode(!byCode); setError('') }}>
-            {byCode ? 'Utiliser mon mot de passe' : 'Mot de passe oublié ?'}
+            {byCode ? 'Revenir à la connexion' : 'Mot de passe oublié ?'}
           </button>
         )}
       </form>

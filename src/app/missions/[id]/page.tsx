@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
 import Page from '@/components/Page'
-import RealtimeRefresh from '@/components/RealtimeRefresh'
+import AutoRefresh from '@/components/AutoRefresh'
 import { getSessionUser } from '@/lib/supabase/server'
 import type { ClientAmounts, Expense, Mission, PublicProfile } from '@/lib/types'
 import ClientMission from './ClientMission'
@@ -25,7 +25,7 @@ export default async function MissionPage({ params }: { params: Promise<{ id: st
 
   return (
     <Page>
-      <RealtimeRefresh channel={`mission-${id}`} table="missions" filter={`id=eq.${id}`} />
+      <AutoRefresh />
       <ClientMission
         mission={mission as Mission}
         worker={worker as PublicProfile | null}

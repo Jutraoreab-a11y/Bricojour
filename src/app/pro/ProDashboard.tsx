@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import PushBanner from '@/components/PushBanner'
-import RealtimeRefresh from '@/components/RealtimeRefresh'
+import AutoRefresh from '@/components/AutoRefresh'
 import SignedImage from '@/components/SignedImage'
 import { missionAction } from '@/components/ActionButton'
 import { createClient } from '@/lib/supabase/client'
@@ -24,8 +24,9 @@ export type Offer = {
   photo_paths: string[]
 }
 
-export default function ProDashboard({ userId, available, hasLocation, radiusKm, offers }: {
+export default function ProDashboard({ userId, available, hasLocation, radiusKm, offers, side, children }: {
   userId: string; available: boolean; hasLocation: boolean; radiusKm: number; offers: Offer[]
+  side?: React.ReactNode; children?: React.ReactNode
 }) {
   const router = useRouter()
   const [isAvailable, setIsAvailable] = useState(available)
@@ -61,8 +62,9 @@ export default function ProDashboard({ userId, available, hasLocation, radiusKm,
   }
 
   return (
-    <div className="mt-6">
-      <RealtimeRefresh channel={`proposals-${userId}`} table="proposals" filter={`worker_id=eq.${userId}`} />
+    <div className="mt-6 lg:mt-9 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-x-10">
+      <div className="lg:order-2 lg:sticky lg:top-28">
+      <AutoRefresh />
       <PushBanner text="Activez les alertes : les missions sont attribuées au premier qui accepte." />
 
       <button onClick={toggle} aria-pressed={isAvailable}
@@ -75,17 +77,20 @@ export default function ProDashboard({ userId, available, hasLocation, radiusKm,
           <span className={`absolute top-1 h-6 w-6 rounded-full bg-ink transition-[left] ${isAvailable ? 'left-7' : 'left-1'}`} />
         </span>
       </button>
-      <button onClick={saveLocation} className="mt-2 text-sm font-semibold text-plaster">
+      <button onClick={saveLocation} className="mt-1 min-h-11 text-sm font-semibold text-plaster">
         {hasLocation ? 'Mettre à jour mon point de départ' : 'Enregistrer mon point de départ'}
       </button>
       {msg && <p className="mt-2 text-sm" role="status">{msg}</p>}
+      <div className="hidden lg:block">{side}</div>
+      </div>
 
-      <section className="mt-8">
+      <div>
+      <section className="mt-8 lg:mt-0">
         <h2 className="text-xl font-bold">Missions proposées</h2>
         {offers.length === 0 ? (
-          <p className="mt-2 text-sm text-mute">Aucune mission pour l’instant. Restez disponible : vous serez alerté dès qu’une demande arrive près de chez vous.</p>
+          <p className="sheet mt-3 text-mute lg:p-8">Aucune mission pour l’instant. Restez disponible : vous serez alerté dès qu’une demande arrive près de chez vous.</p>
         ) : (
-          <ul className="mt-3 space-y-3">
+          <ul className="mt-3 grid gap-3 xl:grid-cols-2">
             {offers.map((o) => (
               <li key={o.mission_id} className="sheet">
                 <div className="flex items-start justify-between gap-3">
@@ -127,6 +132,9 @@ export default function ProDashboard({ userId, available, hasLocation, radiusKm,
           </ul>
         )}
       </section>
+      {children}
+      <div className="lg:hidden">{side}</div>
+      </div>
     </div>
   )
 }

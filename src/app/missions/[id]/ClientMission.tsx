@@ -39,17 +39,17 @@ export default function ClientMission({ mission: m, worker, chat, hasReviewed, e
   return (
     <div>
       <div className="flex items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <p className="text-sm text-mute">{m.categories?.name}</p>
-          <h1 className="display mt-1 text-3xl">{m.title}</h1>
+          <h1 className="display mt-1 text-3xl lg:text-5xl">{m.title}</h1>
         </div>
         <StatusChip status={m.status} />
       </div>
 
       {m.status !== 'cancelled' && (
-        <ol className="mt-6 grid grid-cols-4 gap-1" aria-label="Avancement">
+        <ol className="mt-6 grid grid-cols-4 gap-1 lg:gap-3" aria-label="Avancement">
           {CLIENT_STEPS.map((s, i) => (
-            <li key={s} className="text-[11px] font-semibold leading-tight">
+            <li key={s} className="text-[11px] font-semibold leading-tight lg:text-sm">
               <div className={`mb-1.5 h-1.5 rounded-full ${i <= stepIdx ? 'bg-hiviz' : 'bg-line'}`} />
               <span className={i <= stepIdx ? 'text-ink' : 'text-mute'}>{s}</span>
             </li>
@@ -57,6 +57,8 @@ export default function ClientMission({ mission: m, worker, chat, hasReviewed, e
         </ol>
       )}
 
+      <div className="lg:mt-4 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-12">
+      <div>
       {m.status === 'pending_payment' && (
         <p className="sheet mt-6 text-sm">Nous attendons la confirmation de votre banque. Cette page se met à jour toute seule.</p>
       )}
@@ -172,7 +174,9 @@ export default function ClientMission({ mission: m, worker, chat, hasReviewed, e
         </section>
       )}
 
-      <section className="mt-8">
+      </div>
+      <aside className="lg:mt-6 lg:rounded-[24px] lg:border lg:border-line lg:bg-surface lg:p-6">
+      <section className="mt-8 lg:mt-0">
         <h2 className="font-bold">Votre demande</h2>
         <p className="mt-2 text-sm text-mute">{m.address}</p>
         {m.description && <p className="mt-2 whitespace-pre-line text-sm">{m.description}</p>}
@@ -189,6 +193,8 @@ export default function ClientMission({ mission: m, worker, chat, hasReviewed, e
             confirmText="Annuler la demande et libérer votre carte ?" />
         </div>
       )}
+      </aside>
+      </div>
     </div>
   )
 }

@@ -1,7 +1,7 @@
 // Les 4 problèmes, juste après le héros : ce que veut le client, ses chances seul,
 // le délai, les sacrifices, et la réponse de Fabrico à chacun.
 const CARDS = [
-  { t: 'Ce que vous voulez', p: 'La fuite, l’étagère ou la prise réglée, aujourd’hui.', r: 'Un bricoleur passe chez vous dans la journée.' },
+  { t: 'Ce que vous voulez', p: 'La fuite, l’étagère ou la prise réglée, aujourd’hui.', r: 'Vous demandez un bricoleur pour le jour même, en quelques minutes.' },
   { t: 'Vos chances d’y arriver seul', p: 'Trouver au pied levé un bricoleur disponible et sérieux : presque impossible.', r: 'L’identité et les réalisations de chacun sont contrôlées avant sa première mission.' },
   { t: 'Le délai', p: 'Des devis, des relances, plusieurs jours d’attente.', r: 'Votre demande part tout de suite aux intervenants proches.' },
   { t: 'Les sacrifices', p: 'Un prix flou et une journée bloquée à attendre.', r: 'Un tarif horaire fixe, affiché avant de réserver.' },

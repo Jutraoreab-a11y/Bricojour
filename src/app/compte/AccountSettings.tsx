@@ -70,12 +70,12 @@ export default function AccountSettings({ userId, email, name, role, newPassword
   }
 
   const password = (
-    <form onSubmit={savePassword} className={`sheet mt-4 ${newPassword ? '!border-hiviz' : ''}`} noValidate>
+    <form onSubmit={savePassword} className={`sheet lg:row-span-2 ${newPassword ? '!border-hiviz' : ''}`} noValidate>
       <h2 className="text-lg font-bold">{newPassword ? 'Choisissez un nouveau mot de passe' : 'Mot de passe'}</h2>
       <p className="mt-1 text-sm text-mute">
         {newPassword
           ? 'Vous venez d’entrer avec un code : l’ancien mot de passe n’est pas demandé pendant 15 minutes.'
-          : <>Vous n’en avez pas encore ou vous l’avez oublié ? <Link href="/auth/login?code=1" className="font-semibold text-plaster underline underline-offset-4">Recevez un code</Link>.</>}
+          : <>Vous utilisez Google et n’en avez pas, ou vous l’avez oublié ? <Link href="/auth/login?code=1" className="font-semibold text-plaster underline underline-offset-4">Choisissez-en un nouveau</Link>.</>}
       </p>
       <input type="email" name="email" autoComplete="username" value={email} readOnly hidden />
       {!newPassword && <PasswordField id="current" label="Mot de passe actuel" autoComplete="current-password" value={current} onChange={setCurrent} />}
@@ -87,12 +87,13 @@ export default function AccountSettings({ userId, email, name, role, newPassword
 
   return (
     <div>
-      <h1 className="display text-4xl">Mon compte</h1>
+      <h1 className="display text-4xl lg:text-5xl">Mon compte</h1>
       <p className="mt-2 break-words text-mute">{email} <span aria-hidden>·</span> {ROLE[role] ?? ROLE.client}</p>
 
+      <div className="mt-6 grid items-start gap-4 lg:mt-9 lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:gap-6">
       {newPassword && password}
 
-      <form onSubmit={saveName} className="sheet mt-6" noValidate>
+      <form onSubmit={saveName} className="sheet" noValidate>
         <h2 className="text-lg font-bold">Votre nom</h2>
         <p className="mt-1 text-sm text-mute">Visible par la personne avec qui vous avez une intervention.</p>
         <label htmlFor="name" className="label mt-4">Prénom et nom</label>
@@ -103,7 +104,7 @@ export default function AccountSettings({ userId, email, name, role, newPassword
 
       {!newPassword && password}
 
-      <section className="sheet mt-4">
+      <section className="sheet">
         <h2 className="text-lg font-bold">Session</h2>
         <div className="mt-4 grid gap-2 sm:grid-cols-2">
           <form action="/auth/signout" method="post"><button className="btn-ghost">Me déconnecter</button></form>
@@ -114,6 +115,7 @@ export default function AccountSettings({ userId, email, name, role, newPassword
         </button>
         <Status note={endNote} />
       </section>
+      </div>
     </div>
   )
 }

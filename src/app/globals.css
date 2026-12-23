@@ -15,7 +15,7 @@ body {
 
 @layer components {
   /* Titres en Archivo élargi : la typo porte l'identité "chantier". */
-  .display { font-stretch: 125%; font-weight: 800; letter-spacing: -0.015em; line-height: 1.06; }
+  .display { font-stretch: 125%; font-weight: 800; letter-spacing: -0.015em; line-height: 1.08 !important; overflow-wrap: anywhere; }
 
   /* Ruban mètre : graduations fines tous les 10 px, repères tous les 50 px. */
   .tape {

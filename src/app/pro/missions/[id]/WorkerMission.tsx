@@ -58,13 +58,15 @@ export default function WorkerMission({ mission: m, clientName, chatOpen, hasRev
     <div>
       <Link href="/pro" className="text-sm font-semibold text-plaster">Tableau de bord</Link>
       <div className="mt-2 flex items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <p className="text-sm text-mute">{m.categories?.name}</p>
-          <h1 className="display mt-1 text-3xl">{m.title}</h1>
+          <h1 className="display mt-1 text-3xl lg:text-5xl">{m.title}</h1>
         </div>
         <StatusChip status={m.status} />
       </div>
 
+      <div className="lg:mt-4 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-12">
+      <div className="lg:order-2">
       <div className="sheet mt-5 space-y-3">
         <div className="flex items-center justify-between gap-3">
           <div><p className="text-sm text-mute">Client</p><p className="font-bold">{clientName}</p></div>
@@ -88,6 +90,8 @@ export default function WorkerMission({ mission: m, clientName, chatOpen, hasRev
         <OnPlatformNotice audience="worker" className="mt-4" />
       )}
 
+      </div>
+      <div>
       {m.status === 'matched' && (
         <div className="mt-6">
           <ActionButton missionId={m.id} action="start" label="Je suis sur place : démarrer" className="btn-primary" />
@@ -121,9 +125,9 @@ export default function WorkerMission({ mission: m, clientName, chatOpen, hasRev
                     <button type="button" className="text-sm font-semibold text-alert" onClick={() => setDrafts((ds) => ds.filter((x) => x.key !== d.key))}>Retirer</button>
                   </div>
                   <label className="label mt-3" htmlFor={`l-${d.key}`}>Libellé</label>
-                  <input id={`l-${d.key}`} className="field" maxLength={120} placeholder="Flexible inox 50 cm" value={d.label} onChange={(e) => update(d.key, { label: e.target.value })} />
+                  <input id={`l-${d.key}`} className="field" maxLength={120} placeholder="Nom de l’article" value={d.label} onChange={(e) => update(d.key, { label: e.target.value })} />
                   <label className="label mt-3" htmlFor={`a-${d.key}`}>Montant (€)</label>
-                  <input id={`a-${d.key}`} className="field" inputMode="decimal" placeholder="8,90" value={d.euros} onChange={(e) => update(d.key, { euros: e.target.value })} />
+                  <input id={`a-${d.key}`} className="field" inputMode="decimal" placeholder="0,00" value={d.euros} onChange={(e) => update(d.key, { euros: e.target.value })} />
                   <p className="label mt-3">Photo du ticket ou du matériel</p>
                   <PhotoPicker bucket="material-receipts" max={1} paths={d.photo ? [d.photo] : []}
                     onAdd={(p) => update(d.key, { photo: p })} onRemove={() => update(d.key, { photo: null })} addLabel="Justificatif" />
@@ -180,6 +184,8 @@ export default function WorkerMission({ mission: m, clientName, chatOpen, hasRev
           {!hasReviewed && <ReviewForm missionId={m.id} userId={userId} who={clientName} />}
         </section>
       )}
+      </div>
+      </div>
     </div>
   )
 }

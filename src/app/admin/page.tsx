@@ -42,8 +42,9 @@ export default async function Admin() {
 
   return (
     <Page>
-      <h1 className="display text-3xl">Administration</h1>
+      <h1 className="display text-4xl lg:text-5xl">Administration</h1>
 
+      <div className="lg:mt-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-10">
       <section className="sheet mt-6">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="font-bold">Préparation au lancement</h2>
@@ -68,6 +69,7 @@ export default async function Admin() {
         ))}
       </section>
 
+      <div>
       <section className="mt-6">
         <h2 className="text-xl font-bold">Compétences à examiner ({requests.length})</h2>
         {requests.length === 0 && <p className="mt-2 text-sm text-mute">Rien à examiner.</p>}
@@ -111,6 +113,8 @@ export default async function Admin() {
         </dl>
         <a href="/api/admin/transactions-export" className="btn-dark mt-4">Exporter en CSV</a>
       </section>
+      </div>
+      </div>
     </Page>
   )
 }

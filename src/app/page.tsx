@@ -1,13 +1,13 @@
 import Link from 'next/link'
 import { APP_NAME } from '@/lib/config'
 import Logo from '@/components/Logo'
-import { getPlatformRating } from '@/lib/catalog'
+import { FALLBACK_CATEGORIES, getPlatformRating } from '@/lib/catalog'
 import { LEGAL_LINKS } from '@/components/LegalFooter'
 import PrelaunchBanner from '@/components/PrelaunchBanner'
 import LandingAccount from '@/components/LandingAccount'
 import { bookingsOpen, insuranceActive } from '@/lib/launch'
-import { clientPrice, formatEuros } from '@/lib/money'
 import Promesse from '@/components/Promesse'
+import Estimator from '@/components/Estimator'
 
 // Page publique : aucune connexion requise, rendue en statique et rafraîchie toutes les 10 min.
 export const revalidate = 600
@@ -48,6 +48,7 @@ const FAQ = [
 
 export default async function Landing() {
   const rating = await getPlatformRating()
+  const services = FALLBACK_CATEGORIES.map((c) => ({ slug: c.slug, name: c.name, rate: c.hourly_rate_cents, min: Number(c.min_billed_hours), max: Number(c.max_hours) }))
   const insured = insuranceActive()
   const book = bookingsOpen() ? 'Réserver une intervention' : 'Estimer mon intervention'
 
@@ -69,7 +70,7 @@ export default async function Landing() {
           <div>
             <h1 className="display text-[clamp(2.6rem,5.2vw,4.75rem)]">Cassé ce matin, réparé aujourd’hui.</h1>
             <p className="mt-6 max-w-[34rem] text-lg text-mute lg:text-xl">
-              La fuite sous l’évier, l’étagère à fixer, la prise qui pend : un bricoleur vérifié passe chez vous dans la journée, à {RATE / 100} € de l’heure.
+              La fuite sous l’évier, l’étagère à fixer, la prise qui pend : demandez un bricoleur vérifié pour le jour même, à {RATE / 100} € de l’heure.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link href="/reserver" className="btn-primary sm:w-auto sm:px-8">{book}</Link>
@@ -85,7 +86,7 @@ export default async function Landing() {
               ))}
             </ul>
           </div>
-          <Example />
+          <Estimator services={services} cta="Continuer avec ce prix" />
         </section>
 
         <Promesse />
@@ -185,27 +186,6 @@ export default async function Landing() {
         <p className="mx-auto max-w-[1200px] px-5 pb-[calc(env(safe-area-inset-bottom)+32px)] text-xs text-mute lg:px-10">© {new Date().getFullYear()} {APP_NAME}</p>
       </footer>
     </div>
-  )
-}
-
-/** Bon d'intervention d'exemple, calculé avec les vrais tarifs. */
-function Example() {
-  const p = clientPrice(RATE, 1)
-  return (
-    <aside aria-label="Exemple de bon d’intervention" className="mx-auto w-full max-w-[25rem] rotate-[-2.5deg] overflow-hidden rounded-[24px] bg-hiviz text-night shadow-[0_30px_70px_-20px_rgba(0,0,0,0.7)] lg:rotate-[3deg]">
-      <div className="tape h-7" aria-hidden />
-      <div className="p-6 sm:p-7">
-        <p className="text-sm font-semibold">Exemple de demande</p>
-        <p className="display mt-2 text-3xl">Fuite sous l’évier</p>
-        <p className="mt-2 font-semibold">Dès que possible, 1 heure prévue</p>
-        <dl className="mt-6 space-y-2 border-t-2 border-dashed border-night/40 pt-5">
-          <div className="flex justify-between gap-4"><dt>Main-d’œuvre</dt><dd className="font-semibold tabular-nums">{formatEuros(p.labor)}</dd></div>
-          <div className="flex justify-between gap-4"><dt>Frais de service</dt><dd className="font-semibold tabular-nums">{formatEuros(p.serviceFee)}</dd></div>
-          <div className="flex items-baseline justify-between gap-4 pt-2"><dt className="font-bold">Total estimé</dt><dd className="display text-4xl tabular-nums">{formatEuros(p.total)}</dd></div>
-        </dl>
-        <p className="mt-5 flex items-center gap-2 rounded-full bg-night px-4 py-2.5 text-sm font-semibold text-ink"><ShieldIcon className="h-5 w-5 shrink-0 text-hiviz" />Débité après votre validation</p>
-      </div>
-    </aside>
   )
 }
 

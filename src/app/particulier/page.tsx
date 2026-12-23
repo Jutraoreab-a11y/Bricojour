@@ -13,18 +13,19 @@ export default async function Particulier() {
 
   return (
     <Page>
-      <section>
-        <div className="tape rounded-[6px] px-3 pb-2 pt-6">
-          <p className="text-sm font-bold text-night">Interventions possibles {today}</p>
+      <section className="max-w-[46rem]">
+        <div className="tape rounded-[6px] px-3 pb-2 pt-6 sm:max-w-md">
+          <p className="text-sm font-bold text-night">Pour aujourd’hui, {today}</p>
         </div>
-        <h1 className="display mt-7 text-[2.65rem]">Un bricoleur chez vous aujourd’hui.</h1>
+        <h1 className="display mt-7 text-[2.65rem] lg:text-6xl">Un bricoleur chez vous aujourd’hui.</h1>
         <p className="mt-4 text-lg text-mute">
           Fuite sous l’évier, lame de parquet, meuble à monter, luminaire à changer.
           25 €/h de main-d’œuvre, frais affichés avant de payer. La carte n’est débitée qu’après votre validation.
         </p>
-        <Link href="/reserver" className="btn-primary mt-7">Réserver une intervention</Link>
+        <Link href="/reserver" className="btn-primary mt-7 sm:w-auto sm:px-8">Réserver une intervention</Link>
       </section>
 
+      <div className="lg:mt-6 lg:grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)] lg:gap-16">
       <section className="mt-12">
         <h2 className="text-xl font-bold">Ce que nos intervenants font</h2>
         <ul className="mt-3 divide-y divide-line border-y border-line">
@@ -66,6 +67,7 @@ export default async function Particulier() {
           ))}
         </ol>
       </section>
+      </div>
 
       <p className="mt-12 text-center text-sm">
         Vous êtes bricoleur ? <Link href="/handyman/dashboard" className="font-semibold text-plaster underline underline-offset-4">Proposer mes services</Link>

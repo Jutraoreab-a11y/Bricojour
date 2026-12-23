@@ -70,11 +70,11 @@ export default function Onboarding({ userId, kycStatus, radiusKm, categories, re
 
   return (
     <div>
-      <h1 className="display text-3xl">Mon profil intervenant</h1>
+      <h1 className="display text-4xl lg:text-5xl">Mon profil intervenant</h1>
       <p className="mt-2 text-mute">Trois étapes, et vous recevez vos premières missions.</p>
       {error && <p className="error">{error}</p>}
 
-      <ol className="mt-6 space-y-6">
+      <ol className="mt-6 grid gap-6 lg:mt-9 lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:items-start">
         <li className="sheet">
           <div className="flex items-start justify-between gap-3">
             <h2 className="font-bold">1. Identité et versements</h2>
@@ -102,7 +102,7 @@ export default function Onboarding({ userId, kycStatus, radiusKm, categories, re
           )}
         </li>
 
-        <li className="sheet">
+        <li className="sheet lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <h2 className="font-bold">2. Vos compétences</h2>
           <p className="mt-2 text-sm text-mute">
             Pour chaque type de travaux, montrez deux réalisations passées (avant/après, travail fini). Notre équipe débloque la catégorie après examen.
@@ -137,13 +137,13 @@ export default function Onboarding({ userId, kycStatus, radiusKm, categories, re
         <li className="sheet">
           <h2 className="font-bold">3. Votre zone</h2>
           <label htmlFor="radius" className="mt-2 block text-sm text-mute">Distance maximale depuis votre point de départ : <strong className="text-ink">{radius} km</strong></label>
-          <input id="radius" type="range" min={2} max={30} step={1} value={radius} className="mt-3 w-full accent-hiviz"
+          <input id="radius" type="range" min={2} max={30} step={1} value={radius} className="mt-1 h-11 w-full accent-hiviz"
             onChange={(e) => setRadius(Number(e.target.value))} onPointerUp={() => saveRadius(radius)} onKeyUp={() => saveRadius(radius)} />
           <p className="mt-2 text-sm text-mute">Le point de départ s’enregistre depuis votre tableau de bord.</p>
         </li>
       </ol>
 
-      <button className="btn-primary mt-6" onClick={() => router.push('/handyman/dashboard')}>Aller au tableau de bord</button>
+      <button className="btn-primary mt-6 sm:w-auto sm:px-8" onClick={() => router.push('/handyman/dashboard')}>Aller au tableau de bord</button>
     </div>
   )
 }

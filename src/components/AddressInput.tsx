@@ -55,7 +55,7 @@ export default function AddressInput({ value, onChange }: { value: Address | nul
     <div>
       <label htmlFor="address" className="label">Adresse de l’intervention</label>
       <div className="relative">
-        <input id="address" className="field" autoComplete="street-address" placeholder="12 rue des Lilas, Lyon"
+        <input id="address" className="field" autoComplete="street-address" placeholder="Numéro, rue et ville"
           value={q} onChange={(e) => { setQ(e.target.value); if (value) onChange(null) }} />
         {results.length > 0 && (
           <ul className="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-[16px] border border-line bg-surface shadow-lg">

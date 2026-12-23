@@ -5,7 +5,7 @@ export const metadata = { title: 'Confidentialité' }
 
 export default function LegalPage() {
   return (
-    <Page>
+    <Page text>
       <LegalDocView doc="confidentialite" />
     </Page>
   )

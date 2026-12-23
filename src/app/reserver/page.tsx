@@ -11,7 +11,7 @@ export default async function Reserver({ searchParams }: { searchParams: Promise
   const [categories, loyaltyPoints] = await Promise.all([getCategories(), getLoyaltyBalance()])
   return (
     <Page>
-      <BookingFlow categories={categories} initialSlug={sp.c} resume={sp.reprise === '1'} insured={insuranceActive()} open={bookingsOpen()} loyaltyPoints={loyaltyPoints} />
+      <BookingFlow categories={categories} initialSlug={sp.c} initialHours={Number(sp.h) || undefined} resume={sp.reprise === '1'} insured={insuranceActive()} open={bookingsOpen()} loyaltyPoints={loyaltyPoints} />
     </Page>
   )
 }

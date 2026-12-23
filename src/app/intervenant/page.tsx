@@ -10,13 +10,16 @@ export default function Intervenant() {
   const { net } = split(RATE, 1)
   return (
     <Page>
+      <div className="lg:grid lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:items-start lg:gap-x-16">
+      <div>
       <div className="tape h-6 w-28 rounded-[4px]" aria-hidden />
-      <h1 className="display mt-6 text-[2.6rem]">Des missions près de chez vous, quand vous voulez.</h1>
+      <h1 className="display mt-6 text-[2.6rem] lg:text-6xl">Des missions près de chez vous, quand vous voulez.</h1>
       <p className="mt-4 text-lg text-mute">
         Petits dépannages du jour : un joint, une étagère, un luminaire. Vous passez disponible, vous acceptez ce qui vous arrange.
       </p>
 
-      <div className="mt-8 rounded-[20px] bg-raised p-6 text-ink">
+      </div>
+      <div className="mt-8 rounded-[24px] bg-raised p-6 text-ink lg:row-span-2 lg:mt-12 lg:p-8">
         <p className="text-sm text-mute">Taux horaire</p>
         <p className="display mt-1 text-5xl text-hiviz">{formatEuros(RATE)}/h</p>
         <p className="mt-2 text-sm text-mute">
@@ -42,12 +45,13 @@ export default function Intervenant() {
           ))}
         </ol>
       </section>
+      </div>
 
-      <Link href="/auth/signup?role=worker" className="btn-primary mt-10">Créer mon compte intervenant</Link>
-      <p className="mt-4 text-center text-sm">
+      <Link href="/auth/signup?role=worker" className="btn-primary mt-10 sm:w-auto sm:px-8">Créer mon compte intervenant</Link>
+      <p className="mt-4 text-sm">
         Déjà inscrit ? <Link href="/auth/login?role=worker&next=/handyman/dashboard" className="font-semibold text-plaster underline underline-offset-4">Se connecter</Link>
       </p>
-      <p className="mt-8 text-center text-xs text-mute">
+      <p className="mt-8 text-xs text-mute">
         Uniquement des petits travaux à bas risque : pas de gros œuvre, de gaz, de tableau électrique ni de travaux en hauteur.
       </p>
     </Page>

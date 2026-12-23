@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation'
-import Page from '@/components/Page'
+import AuthLayout from '@/components/auth/AuthLayout'
 import AuthForm from '@/components/auth/AuthForm'
 import { safePath } from '@/lib/http'
 import { getOptionalViewer } from '@/lib/supabase/server'
@@ -10,8 +10,8 @@ export default async function Signup({ searchParams }: { searchParams: Promise<R
   const sp = await searchParams
   if ((await getOptionalViewer()).userId) redirect(safePath(sp.next, '/espace'))
   return (
-    <Page narrow>
+    <AuthLayout>
       <AuthForm mode="signup" next={sp.next} initialRole={sp.role === 'worker' ? 'worker' : 'client'} />
-    </Page>
+    </AuthLayout>
   )
 }
