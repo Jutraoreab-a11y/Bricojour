@@ -5,10 +5,10 @@ export const STATUS_LABEL: Record<MissionStatus, string> = {
   searching: 'Recherche d’un intervenant',
   matched: 'Intervenant en route',
   in_progress: 'Intervention en cours',
-  awaiting_validation: 'À valider',
+  awaiting_validation: 'À confirmer',
   completed: 'Terminée',
   cancelled: 'Annulée',
-  disputed: 'Contestée',
+  disputed: 'Problème signalé',
 }
 
 export const SLOT_LABEL = {
@@ -19,7 +19,7 @@ export const SLOT_LABEL = {
 } as const
 
 /** Étapes affichées au client, dans l'ordre. */
-export const CLIENT_STEPS = ['Paiement bloqué', 'Intervenant trouvé', 'Intervention', 'Validation'] as const
+export const CLIENT_STEPS = ['Carte bloquée', 'Intervenant trouvé', 'Intervention', 'Versement'] as const
 
 export function clientStepIndex(status: MissionStatus) {
   switch (status) {

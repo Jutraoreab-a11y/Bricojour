@@ -110,6 +110,7 @@ export default function AccountSettings({ userId, email, name, role, newPassword
           <form action="/auth/signout" method="post"><button className="btn-ghost">Me déconnecter</button></form>
           <button className="btn-ghost" disabled={!!busy} onClick={closeOthers}>{busy === 'others' ? 'Un instant…' : 'Fermer mes autres appareils'}</button>
         </div>
+        <a href="/api/account/export" download className="btn-ghost mt-2">Télécharger mes données</a>
         <button className="mt-4 min-h-11 text-sm font-semibold text-alert underline underline-offset-4" disabled={!!busy} onClick={remove}>
           {busy === 'delete' ? 'Suppression…' : 'Supprimer mon compte'}
         </button>

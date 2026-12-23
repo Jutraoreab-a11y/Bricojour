@@ -4,6 +4,7 @@ import { getSessionUser } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { formatEuros } from '@/lib/money'
 import AdminDecision from './AdminDecision'
+import DisputeDecision from './DisputeDecision'
 import { bookingsOpen, launchChecklist } from '@/lib/launch'
 
 export const metadata = { title: 'Administration' }
@@ -18,17 +19,19 @@ export default async function Admin() {
   const open = bookingsOpen()
   const [{ data: pending }, { data: disputes }, { data: tx }] = await Promise.all([
     admin.from('worker_categories').select('worker_id, category_id, created_at, users(full_name), categories(name)').eq('status', 'pending').order('created_at'),
-    admin.from('missions').select('id, title, labor_cents, material_cents, finished_at').eq('status', 'disputed'),
-    admin.from('transactions').select('status, gross_amount, platform_margin'),
+    admin.from('missions').select('id, title, dispute_reason, disputed_at, transactions(gross_amount, net_provider_payout, status)').eq('status', 'disputed').order('disputed_at'),
+    admin.from('transactions').select('status, gross_amount, net_provider_payout, payout_amount, refund_amount, released_at, captured_at'),
   ])
 
   const totals = (tx ?? []).reduce(
     (acc, t) => ({
-      gross: acc.gross + t.gross_amount,
-      margin: acc.margin + t.platform_margin,
-      pending: acc.pending + (t.status === 'transferred' ? 0 : 1),
+      gross: acc.gross + (t.captured_at ? t.gross_amount : 0),
+      held: acc.held + (t.captured_at && !t.released_at ? t.gross_amount : 0),
+      refunded: acc.refunded + t.refund_amount,
+      margin: acc.margin + (t.captured_at && t.released_at ? t.gross_amount - t.refund_amount - (t.payout_amount ?? t.net_provider_payout) : 0),
+      failed: acc.failed + (t.status === 'failed' ? 1 : 0),
     }),
-    { gross: 0, margin: 0, pending: 0 },
+    { gross: 0, held: 0, refunded: 0, margin: 0, failed: 0 },
   )
 
   const requests = await Promise.all((pending ?? []).map(async (r) => {
@@ -93,23 +96,31 @@ export default async function Admin() {
       </section>
 
       <section className="mt-8">
-        <h2 className="text-xl font-bold">Litiges ({disputes?.length ?? 0})</h2>
-        <ul className="mt-3 divide-y divide-line border-y border-line">
-          {(disputes ?? []).map((d) => (
-            <li key={d.id} className="flex justify-between gap-3 py-3 text-sm">
-              <span>{d.title}</span><span className="font-semibold">{formatEuros(d.labor_cents + Math.round(d.labor_cents * 0.2) + d.material_cents)}</span>
-            </li>
-          ))}
+        <h2 className="text-xl font-bold">Problèmes signalés ({disputes?.length ?? 0})</h2>
+        {!disputes?.length && <p className="mt-2 text-sm text-mute">Aucun signalement à traiter.</p>}
+        <ul className="mt-3 space-y-3">
+          {(disputes ?? []).map((d) => {
+            const t = [d.transactions].flat()[0] as { gross_amount: number; net_provider_payout: number } | undefined
+            return (
+              <li key={d.id} className="sheet">
+                <p className="font-bold">{d.title}</p>
+                {t && <p className="mt-1 text-sm text-mute">Payé par le client : {formatEuros(t.gross_amount)}. Dû à l’intervenant : {formatEuros(t.net_provider_payout)}.</p>}
+                {d.dispute_reason && <p className="mt-3 whitespace-pre-line text-sm">{d.dispute_reason}</p>}
+                <DisputeDecision missionId={d.id} />
+              </li>
+            )
+          })}
         </ul>
-        <p className="mt-2 text-xs text-mute">Résolution : capture ou annulation du paiement depuis le tableau de bord Stripe, puis mise à jour du statut.</p>
       </section>
 
       <section className="mt-8 sheet">
         <h2 className="font-bold">Transactions</h2>
         <dl className="mt-3 space-y-1 text-sm">
           <div className="flex justify-between"><dt className="text-mute">Encaissé auprès des clients</dt><dd className="font-semibold">{formatEuros(totals.gross)}</dd></div>
-          <div className="flex justify-between"><dt className="text-mute">Marge plateforme (frais client + commission)</dt><dd className="font-semibold">{formatEuros(totals.margin)}</dd></div>
-          <div className="flex justify-between"><dt className="text-mute">Transferts en attente ou en échec</dt><dd className={totals.pending ? 'font-semibold text-alert' : 'font-semibold'}>{totals.pending}</dd></div>
+          <div className="flex justify-between"><dt className="text-mute">Commission gagnée (frais client + commission, hors frais Stripe)</dt><dd className="font-semibold">{formatEuros(totals.margin)}</dd></div>
+          <div className="flex justify-between"><dt className="text-mute">Gardé en attente d’accord</dt><dd className="font-semibold">{formatEuros(totals.held)}</dd></div>
+          <div className="flex justify-between"><dt className="text-mute">Remboursé aux clients</dt><dd className="font-semibold">{formatEuros(totals.refunded)}</dd></div>
+          <div className="flex justify-between"><dt className="text-mute">Paiements en échec</dt><dd className={totals.failed ? 'font-semibold text-alert' : 'font-semibold'}>{totals.failed}</dd></div>
         </dl>
         <a href="/api/admin/transactions-export" className="btn-dark mt-4">Exporter en CSV</a>
       </section>

@@ -10,18 +10,18 @@ import SignedImage from '@/components/SignedImage'
 import OnPlatformNotice from '@/components/OnPlatformNotice'
 import StatusChip from '@/components/StatusChip'
 import WorkerBreakdown from '@/components/WorkerBreakdown'
-import { MAX_EXPENSES } from '@/lib/config'
-import { formatHours } from '@/lib/money'
+import { MAX_EXPENSES, PROTECTION_HOURS } from '@/lib/config'
+import { formatEuros, formatHours } from '@/lib/money'
 import { SLOT_LABEL } from '@/lib/status'
-import type { Expense, Mission } from '@/lib/types'
+import type { Expense, Mission, ProviderPayment } from '@/lib/types'
 
 type Draft = { key: string; label: string; euros: string; photo: string | null }
 
 const toCents = (euros: string) => Math.round((parseFloat(euros.replace(',', '.')) || 0) * 100)
 const newDraft = (): Draft => ({ key: crypto.randomUUID(), label: '', euros: '', photo: null })
 
-export default function WorkerMission({ mission: m, clientName, chatOpen, hasReviewed, expenses, userId }: {
-  mission: Mission; clientName: string; chatOpen: boolean; hasReviewed: boolean; expenses: Expense[]; userId: string
+export default function WorkerMission({ mission: m, clientName, chatOpen, hasReviewed, expenses, payment, userId }: {
+  mission: Mission; clientName: string; chatOpen: boolean; hasReviewed: boolean; expenses: Expense[]; payment: ProviderPayment | null; userId: string
 }) {
   const router = useRouter()
   const maxHours = Number(m.categories?.max_hours ?? 4)
@@ -151,13 +151,13 @@ export default function WorkerMission({ mission: m, clientName, chatOpen, hasRev
             />
           </div>
           {error && <p className="error">{error}</p>}
-          <button className="btn-primary mt-4" disabled={busy} onClick={submit}>{busy ? 'Envoi…' : 'Envoyer au client pour validation'}</button>
+          <button className="btn-primary mt-4" disabled={busy} onClick={submit}>{busy ? 'Envoi…' : 'Envoyer au client'}</button>
         </section>
       )}
 
       {m.status === 'awaiting_validation' && m.actual_hours != null && (
         <div className="mt-6 space-y-3">
-          <p className="sheet text-sm">Le client a reçu le récapitulatif. Le versement part dès qu’il valide.</p>
+          <p className="sheet text-sm">{payment?.captured_at ? <>Le client a payé et Fabrico garde l’argent. </> : null}Le versement part dès qu’il confirme que tout est OK, ou automatiquement au bout de {PROTECTION_HOURS} h sans signalement.</p>
           <WorkerBreakdown
             rateCents={m.hourly_rate_cents}
             plannedHours={Number(m.estimated_hours)}
@@ -168,11 +168,18 @@ export default function WorkerMission({ mission: m, clientName, chatOpen, hasRev
         </div>
       )}
       {m.status === 'disputed' && (
-        <p className="error mt-6">Le client a signalé un problème. Notre équipe vous contacte rapidement.</p>
+        <p className="error mt-6">Le client a signalé un problème. Le versement est suspendu, notre équipe vous contacte rapidement.{m.dispute_reason && <span className="mt-2 block whitespace-pre-line font-normal">« {m.dispute_reason} »</span>}</p>
       )}
+      {m.status === 'cancelled' && <p className="sheet mt-6 text-sm">Cette mission est annulée : aucun versement n’est prévu.</p>}
 
       {m.status === 'completed' && (
         <section className="mt-6 space-y-4">
+          {payment && (
+            <p className={`sheet text-sm font-semibold ${payment.transferred_at ? 'text-ok' : ''}`}>
+              {payment.transferred_at ? `${formatEuros(payment.payout_amount)} versés sur votre compte de paiement.` : `${formatEuros(payment.payout_amount)} en cours de versement.`}
+              {payment.payout_amount < m.worker_payout_cents && <span className="mt-1 block font-normal text-mute">Montant réduit après examen du signalement du client.</span>}
+            </p>
+          )}
           <WorkerBreakdown
             title="Décompte de la mission"
             rateCents={m.hourly_rate_cents}

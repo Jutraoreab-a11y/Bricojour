@@ -32,7 +32,7 @@ export default async function Missions() {
       <section>
       <h2 className="mt-9 text-xl font-bold lg:mt-0">Mes demandes</h2>
       {missions.length === 0 ? (
-        <p className="sheet mt-3 text-mute lg:p-8">Aucune demande pour l’instant. Vous suivrez ici chaque intervention, de la recherche à la validation.</p>
+        <p className="sheet mt-3 text-mute lg:p-8">Aucune demande pour l’instant. Vous suivrez ici chaque intervention, de la recherche au versement.</p>
       ) : (
         <ul className="mt-3 grid gap-3 xl:grid-cols-2">
           {missions.map((m) => (

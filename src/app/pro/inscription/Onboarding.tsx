@@ -81,7 +81,7 @@ export default function Onboarding({ userId, kycStatus, radiusKm, categories, re
             <span className={`chip ${kycStatus === 'verified' ? 'bg-ok/10 text-ok' : 'bg-concrete'}`}>{KYC_TEXT[kycStatus]}</span>
           </div>
           <p className="mt-2 text-sm text-mute">
-            Pièce d’identité et IBAN, vérifiés par notre partenaire de paiement Stripe. Vos gains y sont versés après chaque mission validée.
+            Pièce d’identité et IBAN, vérifiés par notre partenaire de paiement Stripe. Vos gains y sont versés après chaque mission confirmée par le client, ou au bout de 48 h sans signalement.
           </p>
           {kycStatus !== 'verified' && (
             <label className="mt-4 flex items-start gap-3 text-sm">

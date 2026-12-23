@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import ActionButton, { missionAction } from '@/components/ActionButton'
+import DisputeForm from '@/components/DisputeForm'
 import PushBanner from '@/components/PushBanner'
 import ReviewForm from '@/components/ReviewForm'
 import OnPlatformNotice from '@/components/OnPlatformNotice'
@@ -11,18 +12,19 @@ import SignedImage from '@/components/SignedImage'
 import Stars from '@/components/Stars'
 import StatusChip from '@/components/StatusChip'
 import SwipeToConfirm from '@/components/SwipeToConfirm'
-import { CLIENT_FEE_LABEL } from '@/lib/config'
+import { CLIENT_FEE_LABEL, PROTECTION_HOURS } from '@/lib/config'
 import { formatEuros, formatHours } from '@/lib/money'
 import { CLIENT_STEPS, clientStepIndex, SLOT_LABEL } from '@/lib/status'
-import type { ClientAmounts, Expense, Mission, PublicProfile } from '@/lib/types'
+import type { ClientAmounts, ClientPayment, Expense, Mission, PublicProfile } from '@/lib/types'
 
-export default function ClientMission({ mission: m, worker, chat, hasReviewed, expenses, amounts, userId, supportEmail, pointsEarned }: {
+export default function ClientMission({ mission: m, worker, chat, hasReviewed, expenses, amounts, payment, userId, supportEmail, pointsEarned }: {
   mission: Mission
   worker: PublicProfile | null
   chat: { id: string; closes_at: string | null } | null
   hasReviewed: boolean
   expenses: Expense[]
   amounts: ClientAmounts | null
+  payment: ClientPayment | null
   userId: string
   supportEmail?: string
   pointsEarned: number
@@ -35,6 +37,11 @@ export default function ClientMission({ mission: m, worker, chat, hasReviewed, e
   const clientFee = amounts?.client_fee_cents ?? Math.round(m.labor_cents * 0.2)
   const discount = amounts?.discount_cents ?? 0
   const total = m.labor_cents + clientFee - discount + materialTotal
+
+  const deadline = payment?.captured_at
+    ? new Date(new Date(payment.captured_at).getTime() + PROTECTION_HOURS * 3600_000)
+        .toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' })
+    : null
 
   return (
     <div>
@@ -91,7 +98,12 @@ export default function ClientMission({ mission: m, worker, chat, hasReviewed, e
 
       {m.status === 'awaiting_validation' && m.actual_hours != null && (
         <section className="mt-6">
-          <h2 className="text-xl font-bold">Vérifiez et validez</h2>
+          <h2 className="text-xl font-bold">Tout est OK ?</h2>
+          <p className="mt-1 text-sm text-mute">
+            {deadline
+              ? <>Votre paiement est gardé par Fabrico. Vérifiez le travail, les heures et le matériel : sans signalement avant le <strong className="text-ink">{deadline}</strong>, l’intervenant est payé automatiquement.</>
+              : 'Votre paiement est en cours d’encaissement. Il restera gardé par Fabrico jusqu’à votre confirmation.'}
+          </p>
           <dl className="sheet mt-3 space-y-3 text-sm">
             <div className="flex justify-between gap-4">
               <dt className="text-mute">
@@ -115,7 +127,7 @@ export default function ClientMission({ mission: m, worker, chat, hasReviewed, e
             {expenses.length > 0 && (
               <div className="border-t border-line pt-3">
                 <dt className="font-semibold text-ink">Matériel imprévu</dt>
-                <dd className="mt-1 text-xs text-mute">Refacturé au prix du ticket, sans frais. En cas de désaccord, signalez un problème plutôt que de valider.</dd>
+                <dd className="mt-1 text-xs text-mute">Refacturé au prix du ticket, sans frais. En cas de désaccord, signalez un problème.</dd>
                 <ul className="mt-3 space-y-3">
                   {expenses.map((e) => (
                     <li key={e.id} className="flex items-center gap-3">
@@ -128,13 +140,13 @@ export default function ClientMission({ mission: m, worker, chat, hasReviewed, e
               </div>
             )}
             <div className="flex justify-between gap-4 border-t border-line pt-3 text-base">
-              <dt className="font-bold">À payer</dt>
-              <dd className="display text-2xl">{formatEuros(total)}</dd>
+              <dt className="font-bold">{payment?.captured_at ? 'Payé, gardé par Fabrico' : 'À payer'}</dt>
+              <dd className="display shrink-0 whitespace-nowrap text-2xl">{formatEuros(total)}</dd>
             </div>
           </dl>
           <div className="mt-4">
             <SwipeToConfirm
-              label={`Glissez pour payer ${formatEuros(total)}`}
+              label="Glissez : tout est OK"
               onConfirm={async () => {
                 setError('')
                 const r = await missionAction(m.id, 'validate')
@@ -146,14 +158,25 @@ export default function ClientMission({ mission: m, worker, chat, hasReviewed, e
           </div>
           {error && <p className="error">{error}</p>}
           <div className="mt-3">
-            <ActionButton missionId={m.id} action="dispute" label="Signaler un problème" className="btn-ghost"
-              confirmText="Le paiement sera suspendu le temps que notre équipe examine la situation. Continuer ?" />
+            <DisputeForm missionId={m.id} />
           </div>
         </section>
       )}
 
       {m.status === 'disputed' && (
-        <p className="sheet mt-6 text-sm">Votre signalement est entre les mains de notre équipe. Le paiement reste suspendu en attendant.</p>
+        <div className="sheet mt-6 text-sm">
+          <p className="font-semibold">Votre signalement est entre les mains de notre équipe.</p>
+          <p className="mt-1 text-mute">{formatEuros(payment?.gross_amount ?? total)} restent gardés par Fabrico : rien n’est versé à l’intervenant en attendant.</p>
+          {m.dispute_reason && <p className="mt-3 whitespace-pre-line border-t border-line pt-3">{m.dispute_reason}</p>}
+        </div>
+      )}
+
+      {m.status === 'cancelled' && (
+        <p className="sheet mt-6 text-sm">
+          {payment && payment.refund_amount > 0
+            ? <><strong>{formatEuros(payment.refund_amount)} remboursés</strong> sur votre carte. Votre banque les affiche en général sous 5 à 10 jours.</>
+            : 'Cette demande est annulée. Votre carte est libérée, rien n’a été débité.'}
+        </p>
       )}
 
       {m.status === 'completed' && (
@@ -164,6 +187,9 @@ export default function ClientMission({ mission: m, worker, chat, hasReviewed, e
             <p className="mt-1 text-sm text-mute">
               {formatHours(Number(m.billed_hours))} de main-d’œuvre ({formatEuros(m.labor_cents)}), {formatEuros(clientFee)} de frais de service et de mise en relation{m.material_status === 'approved' ? ` et ${formatEuros(m.material_cents)} de matériel imprévu` : ''}{discount > 0 ? `, moins ${formatEuros(discount)} de réduction fidélité` : ''}.
             </p>
+            {payment && payment.refund_amount > 0 && (
+              <p className="mt-3 text-sm font-semibold text-ok">{formatEuros(payment.refund_amount)} vous ont été remboursés après votre signalement.</p>
+            )}
             {pointsEarned > 0 && (
               <p className="mt-3 rounded-[12px] bg-ok/10 px-3 py-2 text-sm font-semibold text-ok">
                 + {pointsEarned} points fidélité gagnés. <Link href="/client/dashboard" className="underline">Voir mon solde</Link>

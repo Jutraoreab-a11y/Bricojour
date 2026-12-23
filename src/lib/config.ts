@@ -23,6 +23,12 @@ export const INTERNAL_MARGIN_SPLIT = { connection: 0.5, adminFacilitation: 0.5 }
 export const MATERIAL_MAX_CENTS = 5000
 /** Nombre maximum de lignes "Matériel imprévu" par mission. */
 export const MAX_EXPENSES = 10
+/** Délai du client pour signaler un problème ; ensuite l'intervenant est payé (aligné avec la migration 20261224000013). */
+export const PROTECTION_HOURS = 48
+/** Intervenant jamais venu : demande annulée et carte libérée. */
+export const NO_SHOW_HOURS = 24
+/** Intervention démarrée mais jamais clôturée : annulée avant l'expiration du blocage de la carte (7 jours). */
+export const NO_COMPLETION_HOURS = 72
 /** Au-delà, une demande sans intervenant est annulée et la carte libérée. */
 export const SEARCH_TIMEOUT_HOURS = 4
 /** Géocodeur officiel (Base Adresse Nationale, Géoplateforme IGN). */

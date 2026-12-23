@@ -210,7 +210,7 @@ export default function BookingFlow({ categories, initialSlug, initialHours, res
           <div className="mt-4 rounded-[16px] bg-raised p-4 text-sm">
             <p className="font-semibold">Votre carte n’est pas débitée maintenant.</p>
             <p className="mt-1 text-mute">
-              Nous bloquons un montant maximum le temps de l’intervention. Vous ne payez que les heures réelles et le matériel que vous acceptez.
+              Nous bloquons un montant maximum le temps de l’intervention. À la fin, seul le montant réel est débité. Fabrico garde l’argent et ne paie l’intervenant qu’après votre confirmation, ou 48 h sans signalement.
             </p>
             {insured && <p className="mt-3 flex items-start gap-2 font-semibold text-ok">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="mt-0.5 shrink-0" aria-hidden><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z" /><path d="M8.5 12l2.5 2.5 4.5-5" /></svg>
@@ -223,7 +223,7 @@ export default function BookingFlow({ categories, initialSlug, initialHours, res
               <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-hiviz" checked={useLoyalty} onChange={(e) => setUseLoyalty(e.target.checked)} />
               <span>
                 <span className="block font-semibold">Utiliser ma réduction de 10 %</span>
-                <span className="text-mute">Vous avez {loyaltyPoints} points : {LOYALTY.threshold} seront utilisés à la validation de l’intervention.</span>
+                <span className="text-mute">Vous avez {loyaltyPoints} points : {LOYALTY.threshold} seront utilisés à la fin de l’intervention.</span>
               </span>
             </label>
           )}
@@ -291,7 +291,7 @@ export default function BookingFlow({ categories, initialSlug, initialHours, res
               </div>
             </>
           )}
-          <p className="mt-5 border-t border-line pt-4 text-sm text-mute">Votre carte n’est débitée qu’après votre validation.</p>
+          <p className="mt-5 border-t border-line pt-4 text-sm text-mute">Débit à la fin de l’intervention. L’argent est gardé jusqu’à votre confirmation.</p>
         </div>
       </aside>
     </div>

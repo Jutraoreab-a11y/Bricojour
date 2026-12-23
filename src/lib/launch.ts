@@ -7,6 +7,9 @@
 const env = (key: string) => (process.env[key] ?? '').trim()
 
 export type Company = {
+  nom_commercial: string
+  siret: string
+  ape: string
   societe: string
   forme: string
   capital: string
@@ -27,6 +30,9 @@ export type Company = {
 
 export function getCompany(): Company {
   return {
+    nom_commercial: env('COMPANY_TRADE_NAME'),
+    siret: env('COMPANY_SIRET'),
+    ape: env('COMPANY_APE'),
     societe: env('COMPANY_NAME'),
     forme: env('COMPANY_LEGAL_FORM'),
     capital: env('COMPANY_CAPITAL'),
@@ -58,9 +64,9 @@ type Check = { label: string; ok: boolean; how: string; required: boolean }
 function legalChecks(): Check[] {
   const c = getCompany()
   return [
-    { label: 'Raison sociale', ok: !!c.societe, how: 'COMPANY_NAME', required: true },
-    { label: 'Forme juridique', ok: !!c.forme, how: 'COMPANY_LEGAL_FORM (ex. SASU)', required: true },
-    { label: 'Immatriculation (SIREN / RCS)', ok: !!c.rcs, how: 'COMPANY_REGISTRATION (ex. RCS Lyon 123 456 789)', required: true },
+    { label: 'Nom légal de l’éditeur', ok: !!c.societe, how: 'COMPANY_NAME (entreprise individuelle : prénom et nom de l’entrepreneur)', required: true },
+    { label: 'Forme juridique', ok: !!c.forme, how: 'COMPANY_LEGAL_FORM (ex. entrepreneur individuel (EI))', required: true },
+    { label: 'Immatriculation (SIREN / RCS)', ok: !!c.rcs, how: 'COMPANY_REGISTRATION (ex. SIREN 123 456 789)', required: true },
     { label: 'Adresse du siège', ok: !!c.siege, how: 'COMPANY_ADDRESS', required: true },
     { label: 'E-mail de contact', ok: !!c.email, how: 'COMPANY_EMAIL', required: true },
     { label: 'Téléphone', ok: !!c.telephone, how: 'COMPANY_PHONE', required: true },

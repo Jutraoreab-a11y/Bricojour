@@ -20,7 +20,7 @@ export default async function Particulier() {
         <h1 className="display mt-7 text-[2.65rem] lg:text-6xl">Un bricoleur chez vous aujourd’hui.</h1>
         <p className="mt-4 text-lg text-mute">
           Fuite sous l’évier, lame de parquet, meuble à monter, luminaire à changer.
-          25 €/h de main-d’œuvre, frais affichés avant de payer. La carte n’est débitée qu’après votre validation.
+          25 €/h de main-d’œuvre, frais affichés avant de payer. L’argent est gardé par Fabrico jusqu’à votre confirmation.
         </p>
         <Link href="/reserver" className="btn-primary mt-7 sm:w-auto sm:px-8">Réserver une intervention</Link>
       </section>
@@ -53,9 +53,9 @@ export default async function Particulier() {
         <h2 className="text-xl font-bold">Comment ça se passe</h2>
         <ol className="mt-4 space-y-5">
           {[
-            ['Décrivez le problème', 'Deux ou trois photos suffisent. Vous voyez le tarif horaire avant de valider.'],
+            ['Décrivez le problème', 'Deux ou trois photos suffisent. Vous voyez le tarif horaire avant de réserver.'],
             ['Un intervenant proche accepte', 'Vous échangez avec lui dans l’app jusqu’à son arrivée.'],
-            ['Vous validez d’un geste', 'Vous confirmez les heures réelles et le matériel éventuel. Le paiement part à ce moment-là.'],
+            ['Tout est OK ? Il est payé', 'Fabrico garde votre paiement. Vous confirmez, ou vous signalez un problème sous 48 h.'],
           ].map(([t, d], i) => (
             <li key={t} className="flex gap-4">
               <span className="display grid h-10 w-10 shrink-0 place-items-center rounded-full bg-hiviz text-lg text-night">{i + 1}</span>

@@ -2,7 +2,8 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sendPush } from '@/lib/push'
 import { releasePayment, settleMission } from '@/lib/payments'
-import { formatEuros, loyaltyDiscount } from '@/lib/money'
+import { formatEuros } from '@/lib/money'
+import { PROTECTION_HOURS } from '@/lib/config'
 import { errorMessage, isUuid, json, logError, rateLimited, tooMany } from '@/lib/http'
 
 /** Toutes les transitions de mission passent par ici (RPC sécurisées + effets de bord). */
@@ -17,6 +18,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const body = (await req.json().catch(() => null)) ?? {}
   const admin = createAdminClient()
   const load = async () => (await admin.from('missions').select('*').eq('id', id).single()).data
+
+  // L'étape est acquise en base ; en cas d'échec bancaire, la tâche planifiée retente.
+  const settle = () => settleMission(id).catch((e) => logError(`paiement ${id}`, e))
 
   try {
     switch (body.action) {
@@ -56,34 +60,24 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
           p_expenses: expenses,
         })
         if (error) throw error
-        const m = await load()
-        if (m) {
-          const fee = Math.round(m.labor_cents * 0.2)
-          const { data: ml } = await admin.from('mission_loyalty').select('use_discount').eq('mission_id', id).maybeSingle()
-          const discount = ml?.use_discount ? loyaltyDiscount(m.labor_cents, fee) : 0
-          const total = m.labor_cents + fee - discount + (m.material_status === 'pending' ? m.material_cents : 0)
-          await sendPush([m.client_id], { title: 'À valider', body: `Intervention terminée : ${formatEuros(total)}. Vérifiez et validez.`, url: `/missions/${id}` })
-        }
+        await settle()
+        const { data: t } = await admin.from('transactions').select('client_id, gross_amount').eq('mission_id', id).single()
+        if (t) await sendPush([t.client_id], { title: 'Tout est OK ?', body: `Intervention terminée : ${formatEuros(t.gross_amount)}. Confirmez, ou signalez un problème sous ${PROTECTION_HOURS} h.`, url: `/missions/${id}` })
         return json({ ok: true })
       }
       case 'validate': {
         const { error } = await supabase.rpc('validate_completion', { p_mission_id: id })
         if (error) throw error
-        try {
-          await settleMission(id)
-        } catch (e) {
-          // La validation est acquise ; la tâche planifiée retentera le paiement.
-          logError(`paiement ${id}`, e)
-        }
+        await settle()
         const m = await load()
-        if (m?.worker_id) await sendPush([m.worker_id], { title: 'Mission validée', body: `${formatEuros(m.worker_payout_cents)} en route vers votre compte.`, url: `/pro/missions/${id}` })
+        if (m?.worker_id) await sendPush([m.worker_id], { title: 'Paiement libéré', body: `${formatEuros(m.worker_payout_cents)} en route vers votre compte.`, url: `/pro/missions/${id}` })
         return json({ ok: true })
       }
       case 'dispute': {
-        const { error } = await supabase.rpc('dispute_completion', { p_mission_id: id })
+        const { error } = await supabase.rpc('dispute_completion', { p_mission_id: id, p_reason: typeof body.reason === 'string' ? body.reason : '' })
         if (error) throw error
         const m = await load()
-        if (m?.worker_id) await sendPush([m.worker_id], { title: 'Problème signalé', body: 'Le client conteste l’intervention. Notre équipe vous contacte.', url: `/pro/missions/${id}` })
+        if (m?.worker_id) await sendPush([m.worker_id], { title: 'Problème signalé', body: 'Le versement est suspendu le temps que notre équipe examine la situation.', url: `/pro/missions/${id}` })
         return json({ ok: true })
       }
       case 'cancel': {

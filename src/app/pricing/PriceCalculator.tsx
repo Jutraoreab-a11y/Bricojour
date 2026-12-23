@@ -40,7 +40,7 @@ export default function PriceCalculator({ rate }: { rate: number }) {
             {materials > 0 && <Row dt="Matériel, au prix du ticket" dd={formatEuros(s.materials)} />}
             <Row strong dt="Vous payez" dd={formatEuros(s.gross)} />
           </dl>
-          <p className="mt-4 text-xs text-mute">Votre carte est seulement bloquée à la réservation. Rien n’est débité avant votre validation. Avec 100 points de fidélité : − {formatEuros(loyaltyDiscount(s.labor, s.feeClient))}.</p>
+          <p className="mt-4 text-xs text-mute">Votre carte est seulement bloquée à la réservation. Le montant réel est débité à la fin de l’intervention et gardé jusqu’à votre confirmation. Avec 100 points de fidélité : − {formatEuros(loyaltyDiscount(s.labor, s.feeClient))}.</p>
         </div>
         <div className="sheet flex flex-col lg:p-7">
           <h3 className="text-lg font-bold">Vous êtes intervenant</h3>
@@ -50,7 +50,7 @@ export default function PriceCalculator({ rate }: { rate: number }) {
             {materials > 0 && <Row dt="Matériel remboursé à 100 %" dd={`+ ${formatEuros(s.materials)}`} />}
             <Row strong dt="Vous recevez" dd={formatEuros(s.payout)} />
           </dl>
-          <p className="mt-4 text-xs text-mute">Versé par Stripe dès que le client valide. Vous déclarez vous-même vos revenus.</p>
+          <p className="mt-4 text-xs text-mute">Versé dès que le client confirme, ou après 48 h sans signalement. Vous déclarez vous-même vos revenus.</p>
         </div>
       </div>
       <p className="mt-4 text-sm text-mute">Part de Fabrico sur cette intervention : {formatEuros(s.margin)}, frais bancaires compris.</p>

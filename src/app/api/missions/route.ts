@@ -86,7 +86,9 @@ export async function POST(req: Request) {
       metadata: { mission_id: mission.id },
     }, { idempotencyKey: `mission-${mission.id}` })
 
-    await admin.from('missions').update({ stripe_payment_intent_id: pi.id, authorized_amount_cents: amount }).eq('id', mission.id)
+    const { error: linkError } = await admin.from('missions')
+      .update({ stripe_payment_intent_id: pi.id, authorized_amount_cents: amount }).eq('id', mission.id)
+    if (linkError) throw linkError // sans ce lien, l'intervention ne pourrait jamais être encaissée
     return json({ missionId: mission.id, clientSecret: pi.client_secret, amount })
   } catch (e) {
     await createAdminClient().from('missions').update({ status: 'cancelled', cancelled_at: new Date().toISOString() }).eq('id', mission.id)

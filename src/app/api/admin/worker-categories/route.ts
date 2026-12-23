@@ -9,7 +9,7 @@ export async function POST(req: Request) {
   if (!isAdmin) return json({ message: 'Accès refusé.' }, 403)
 
   const { workerId, categoryId, status } = (await req.json().catch(() => null)) ?? {}
-  if (!isUuid(workerId) || !isUuid(categoryId)) return json({ message: 'Demande invalide.' }, 400)
+  if (!isUuid(workerId) || !Number.isInteger(categoryId)) return json({ message: 'Demande invalide.' }, 400)
   if (!['approved', 'rejected'].includes(status)) return json({ message: 'Statut invalide.' }, 400)
 
   const { error } = await createAdminClient().from('worker_categories')

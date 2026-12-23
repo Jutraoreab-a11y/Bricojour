@@ -53,6 +53,7 @@ export type Mission = {
   started_at: string | null
   finished_at: string | null
   validated_at: string | null
+  dispute_reason: string | null
   categories?: { name: string; max_hours: number } | null
 }
 
@@ -80,6 +81,26 @@ export type ClientAmounts = {
   materials_cents: number
   discount_cents: number
   client_total_cents: number
+}
+
+/** Suivi de l'argent côté client (vue client_transactions). */
+export type ClientPayment = {
+  status: 'pending_capture' | 'captured' | 'transferred' | 'failed' | 'refunded'
+  gross_amount: number
+  captured_at: string | null
+  released_at: string | null
+  refund_amount: number
+  refunded_at: string | null
+}
+
+/** Suivi de l'argent côté intervenant (vue provider_transactions). */
+export type ProviderPayment = {
+  mission_id: string
+  status: ClientPayment['status']
+  payout_amount: number
+  captured_at: string | null
+  released_at: string | null
+  transferred_at: string | null
 }
 
 export type ChatMessage = {

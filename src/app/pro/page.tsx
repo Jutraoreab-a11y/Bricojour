@@ -5,7 +5,7 @@ import StatusChip from '@/components/StatusChip'
 import Stars from '@/components/Stars'
 import { getSessionUser } from '@/lib/supabase/server'
 import { formatEuros } from '@/lib/money'
-import type { Mission } from '@/lib/types'
+import type { Mission, ProviderPayment } from '@/lib/types'
 import ProDashboard, { type Offer } from './ProDashboard'
 
 export const metadata = { title: 'Espace pro' }
@@ -16,17 +16,38 @@ export default async function Pro() {
   if (me?.role !== 'worker') redirect('/client/dashboard')
 
   const ready = me.worker_status === 'active' && me.kyc_status === 'verified'
-  const [{ data: offers }, { data: active }, { data: done }] = await Promise.all([
+  const [{ data: offers }, { data: active }, { data: done }, { data: payments }] = await Promise.all([
     supabase.rpc('my_offers'), // adresse exacte masquée tant que la mission n'est pas acceptée
     supabase.from('missions').select('id, title, status, categories(name)')
       .eq('worker_id', user!.id).in('status', ['matched', 'in_progress', 'awaiting_validation', 'disputed'])
       .order('matched_at', { ascending: false }),
     supabase.from('missions').select('id, title, status, worker_payout_cents, validated_at, categories(name)')
       .eq('worker_id', user!.id).eq('status', 'completed').order('validated_at', { ascending: false }).limit(10),
+    supabase.from('provider_transactions').select('mission_id, status, payout_amount, captured_at, released_at, transferred_at'),
   ])
 
   const liveOffers = (offers ?? []) as Offer[]
-  const earned = ((done ?? []) as unknown as Mission[]).reduce((s, m) => s + m.worker_payout_cents, 0)
+  const money = (payments ?? []) as ProviderPayment[]
+  const sum = (keep: (p: ProviderPayment) => boolean) => money.filter(keep).reduce((s, p) => s + p.payout_amount, 0)
+  const payoutOf = new Map(money.map((p) => [p.mission_id, p.payout_amount]))
+  const wallet = [
+    { label: 'En attente du client', hint: 'Gardé par Fabrico', value: sum((p) => !p.released_at) },
+    { label: 'Versement en cours', hint: 'Accord donné', value: sum((p) => !!p.released_at && !p.transferred_at) },
+    { label: 'Déjà versé', hint: 'Commission déduite', value: sum((p) => !!p.transferred_at) },
+  ]
+  const walletCard = (
+    <section className="sheet mt-8">
+      <h2 className="text-xl font-bold">Porte-monnaie</h2>
+      <dl className="mt-3 divide-y divide-line">
+        {wallet.map((w) => (
+          <div key={w.label} className="flex items-center justify-between gap-3 py-3">
+            <dt><span className="block font-semibold">{w.label}</span><span className="text-sm text-mute">{w.hint}</span></dt>
+            <dd className="display text-xl tabular-nums">{formatEuros(w.value)}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  )
 
   const activeList = (active ?? []).length > 0 && (
         <section className="mt-8">
@@ -45,10 +66,7 @@ export default async function Pro() {
       )
   const doneList = (
         <section className="mt-8">
-        <div className="flex items-baseline justify-between">
-          <h2 className="text-xl font-bold">Dernières missions</h2>
-          <p className="text-sm text-mute">{formatEuros(earned)} versés</p>
-        </div>
+        <h2 className="text-xl font-bold">Dernières missions</h2>
         {(done ?? []).length === 0
           ? <p className="mt-2 text-sm text-mute">Vos missions terminées apparaîtront ici.</p>
           : (
@@ -56,7 +74,7 @@ export default async function Pro() {
               {((done ?? []) as unknown as Mission[]).map((m) => (
                 <li key={m.id}>
                   <Link href={`/pro/missions/${m.id}`} className="flex justify-between gap-3 py-3 text-sm">
-                    <span>{m.title}</span><span className="font-semibold">{formatEuros(m.worker_payout_cents)}</span>
+                    <span>{m.title}</span><span className="font-semibold">{formatEuros(payoutOf.get(m.id) ?? m.worker_payout_cents)}</span>
                   </Link>
                 </li>
               ))}
@@ -92,9 +110,9 @@ export default async function Pro() {
           hasLocation={!!me.base_location}
           radiusKm={me.service_radius_km}
           offers={liveOffers}
-          side={doneList}
+          side={<>{walletCard}{doneList}</>}
         >{activeList}</ProDashboard>
-      ) : <>{activeList}{doneList}</>}
+      ) : <>{activeList}{walletCard}{doneList}</>}
     </Page>
   )
 }

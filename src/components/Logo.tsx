@@ -36,7 +36,7 @@ export default function Logo({ size = 30, textClassName = 'text-xl' }: { size?: 
   return (
     <span className="inline-flex items-center gap-2.5">
       <LogoMark size={size} />
-      <span className={`display ${textClassName}`}>{APP_NAME}</span>
+      <span className={`display whitespace-nowrap ${textClassName}`}>{APP_NAME}</span>
     </span>
   )
 }

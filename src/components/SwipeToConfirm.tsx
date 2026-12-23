@@ -33,7 +33,7 @@ export default function SwipeToConfirm({ label, onConfirm, disabled }: {
     <div ref={track} className="relative h-16 select-none overflow-hidden rounded-full border border-line bg-raised" aria-disabled={locked}>
       <div className="absolute inset-y-0 left-0 bg-hiviz/25" style={{ width: x + KNOB + PAD * 2, transition: dragging ? 'none' : 'width .25s' }} aria-hidden />
       <span className="pointer-events-none absolute inset-0 grid place-items-center pl-12 text-sm font-bold text-ink">
-        {state === 'busy' ? 'Paiement en cours…' : state === 'done' ? 'Validé' : label}
+        {state === 'busy' ? 'Un instant…' : state === 'done' ? 'Confirmé' : label}
       </span>
       <button
         type="button"

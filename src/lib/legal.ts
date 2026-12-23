@@ -4,7 +4,7 @@
 //  - [[ ... ]]    : passage affiché seulement si toutes ses {{cles}} sont renseignées ;
 //  - { when }     : paragraphe affiché seulement avec ('insured') ou sans ('uninsured') contrat d'assurance.
 
-export const TERMS_VERSION = '2026-10-31'
+export const TERMS_VERSION = '2026-12-24'
 
 export type LegalParagraph = string | string[] | { when: 'insured' | 'uninsured'; text: string }
 export type LegalSection = { h: string; p: LegalParagraph[] }
@@ -17,9 +17,11 @@ export const LEGAL_DOCS: Record<'mentions' | 'conditions' | 'confidentialite', L
       {
         "h": "Éditeur du service",
         "p": [
-          "Le service Fabrico est édité par {{societe}}, {{forme}}[[ au capital de {{capital}}]], dont le siège social est situé {{siege}}.",
-          "Immatriculation : {{rcs}}.",
+          "Le site et le service Fabrico sont édités par [[{{nom_commercial}}, nom commercial de ]]{{societe}}, {{forme}}[[ au capital de {{capital}}]].",
+          "Adresse de l’établissement : {{siege}}.",
+          "Immatriculation : {{rcs}}[[, SIRET {{siret}}]][[, code APE {{ape}}]].",
           "[[Numéro de TVA intracommunautaire : {{tva}}.]]",
+          "{{regime_tva}}.",
           "Contact : {{email}}, {{telephone}}.",
           "Directeur de la publication : {{directeur}}."
         ]
@@ -27,8 +29,20 @@ export const LEGAL_DOCS: Record<'mentions' | 'conditions' | 'confidentialite', L
       {
         "h": "Hébergement",
         "p": [
-          "Application, base de données et fichiers hébergés par Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen, Allemagne, sur un serveur situé à Helsinki (Finlande), dans l’Union européenne.",
-          "Paiements traités par Stripe Payments Europe, Limited, 1 Grand Canal Street Lower, Grand Canal Dock, Dublin, D02 H210, Irlande."
+          "Application, base de données et fichiers hébergés par Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen, Allemagne, téléphone +49 9831 5050, sur un serveur situé à Helsinki (Finlande), dans l’Union européenne."
+        ]
+      },
+      {
+        "h": "Services de paiement",
+        "p": [
+          "Les paiements, la garde des fonds et les versements aux intervenants sont assurés par Stripe Payments Europe, Limited, 1 Grand Canal Street Lower, Grand Canal Dock, Dublin, D02 H210, Irlande, et les sociétés de son groupe agréées pour les services de paiement. Fabrico n’est ni une banque ni un établissement de paiement."
+        ]
+      },
+      {
+        "h": "Signaler un contenu ou un comportement",
+        "p": [
+          "Un avis, une photo, un message ou un profil illicite peut être signalé à {{email}}, en français ou en anglais, en indiquant la page concernée et le motif. Cette adresse est aussi le point de contact des autorités et des utilisateurs au titre du règlement européen sur les services numériques.",
+          "Nous examinons chaque signalement, informons son auteur de la suite donnée et expliquons à l’utilisateur concerné toute suppression ou suspension, qu’il peut contester à la même adresse."
         ]
       },
       {
@@ -51,8 +65,10 @@ export const LEGAL_DOCS: Record<'mentions' | 'conditions' | 'confidentialite', L
       {
         "h": "1. Objet",
         "p": [
-          "Fabrico met en relation des particuliers (les clients) avec des bricoleurs indépendants vérifiés (les intervenants) pour de petits travaux réalisés le jour même. Les présentes conditions s’appliquent à toute utilisation du service et à toute réservation.",
-          "Fabrico est une place de marché : elle met en relation clients et intervenants et facilite le paiement entre eux. La prestation de travaux est réalisée par l’intervenant. Fabrico n’effectue aucune déclaration fiscale ou sociale pour le compte de ses utilisateurs, qui restent chacun responsables de leurs propres obligations."
+          "Fabrico est une place de marché en ligne éditée par [[{{nom_commercial}}, nom commercial de ]]{{societe}} (coordonnées complètes dans les Mentions légales). Elle met en relation des particuliers (les clients) avec des bricoleurs indépendants vérifiés (les intervenants) pour de petits travaux réalisés le jour même. Les présentes conditions s’appliquent à toute utilisation du service et à toute réservation.",
+          "Deux contrats distincts sont conclus : le contrat de travaux, entre le client et l’intervenant, et le contrat de service de la plateforme (mise en relation, paiement protégé, messagerie, traitement des signalements), entre chaque utilisateur et Fabrico. Fabrico ne réalise pas les travaux.",
+          "Le service est réservé aux personnes majeures.",
+          "Fabrico ne fait aucune déclaration sociale pour le compte de ses utilisateurs, qui restent chacun responsables de leurs propres obligations."
         ]
       },
       {
@@ -79,27 +95,38 @@ export const LEGAL_DOCS: Record<'mentions' | 'conditions' | 'confidentialite', L
         "h": "4. Prix",
         "p": [
           "Main-d’œuvre : 25 € de l’heure, décomptée au quart d’heure, avec un minimum facturé d’une heure par intervention.",
-          "Frais de service et de mise en relation : 20 % du montant de la main-d’œuvre, ajoutés au prix payé par le client.",
+          "Frais de service et de mise en relation : 20 % du montant de la main-d’œuvre, ajoutés au prix payé par le client. Ils rémunèrent la mise en relation et la protection du paiement.",
           "Commission de service Fabrico : 20 % du montant de la main-d’œuvre, retenus sur la somme reversée à l’intervenant.",
           "Matériel imprévu : le matériel acheté par l’intervenant pendant l’intervention est refacturé au prix exact du ticket, sans frais, sur présentation d’une photo du justificatif.",
           "{{regime_tva}}."
         ]
       },
       {
-        "h": "5. Réservation et paiement",
+        "h": "5. Réservation et paiement protégé",
         "p": [
-          "À la réservation, un montant maximum est bloqué sur votre carte bancaire : durée maximale de la catégorie, frais compris, plus une marge pour le matériel imprévu. Ce montant n’est pas débité.",
-          "Seul le montant réel est débité, au moment où vous validez la fin de l’intervention. Le reste de l’empreinte est libéré automatiquement.",
-          "Si aucun intervenant n’accepte votre demande dans les 4 heures, elle est annulée et votre carte est libérée sans frais.",
-          "Les paiements sont traités par Stripe. Fabrico n’a jamais accès à votre numéro de carte."
+          "Tout paiement passe par Fabrico, jamais directement entre le client et l’intervenant. L’intervenant charge Fabrico d’encaisser le prix en son nom : le client qui a payé Fabrico a payé l’intervenant.",
+          [
+            "Réservation : un montant maximum est bloqué sur la carte du client (durée maximale de la catégorie, frais compris, plus une marge pour le matériel imprévu). Rien n’est débité.",
+            "Fin de l’intervention : le montant réel, dans la limite du montant bloqué, est débité. Le reste est libéré.",
+            "Protection : l’argent est gardé sur le compte de paiement de Fabrico chez Stripe. L’intervenant ne le reçoit pas encore.",
+            "Versement : l’intervenant est payé, commission déduite, quand le client confirme que tout est OK ou, sans signalement, 48 heures après le débit."
+          ],
+          "Si aucun intervenant n’accepte la demande dans les 4 heures, si l’intervenant n’a pas démarré dans les 24 heures suivant son acceptation, ou s’il n’a pas clôturé l’intervention dans les 72 heures suivant son démarrage, la demande est annulée et la carte libérée sans frais.",
+          "Le délai d’affichage d’une libération ou d’un remboursement dépend de la banque du client. Fabrico n’a jamais accès au numéro de carte."
         ]
       },
       {
-        "h": "6. Fin d’intervention et validation",
+        "h": "6. Confirmation, signalement et remboursement",
         "p": [
-          "En fin de chantier, l’intervenant indique le temps réellement passé et, le cas échéant, le matériel imprévu avec sa photo. Vous recevez un récapitulatif.",
-          "Glisser pour payer vaut acceptation de l’ensemble du récapitulatif, matériel compris. Les lignes de matériel ne peuvent pas être refusées une par une.",
-          "En cas de désaccord, utilisez « Signaler un problème » au lieu de valider. Le paiement reste bloqué et notre équipe vous répond sous {{delai_litige}}."
+          "En fin de chantier, l’intervenant indique le temps réellement passé et, le cas échéant, le matériel imprévu avec sa photo. Le client reçoit le récapitulatif et dispose de 48 heures à compter du débit pour le vérifier.",
+          "« Tout est OK » vaut acceptation de l’ensemble du récapitulatif, matériel compris, et déclenche le versement à l’intervenant. Sans réponse ni signalement dans les 48 heures, le versement est automatique. Le client est averti dans l’application.",
+          "« Signaler un problème » gèle aussitôt le versement. Le client explique ce qui ne va pas (travail non fait ou mal fait, heures ou matériel inexacts, dégât). Notre équipe entend les deux parties et répond sous {{delai_litige}}.",
+          [
+            "Problème non établi : l’intervenant est payé en totalité.",
+            "Problème partiel : le client est remboursé d’une partie du total payé et le versement à l’intervenant est réduit dans la même proportion.",
+            "Travail non réalisé ou inutilisable : le client est remboursé en totalité, frais de service compris."
+          ],
+          "Cette décision ne porte que sur les sommes gardées par Fabrico. Elle ne prive personne de ses droits : le client conserve ses recours contre l’intervenant après le versement, et chacun peut saisir le médiateur ou le juge."
         ]
       },
       {
@@ -107,7 +134,8 @@ export const LEGAL_DOCS: Record<'mentions' | 'conditions' | 'confidentialite', L
         "p": [
           "Vous pouvez annuler gratuitement depuis l’application tant qu’aucun intervenant n’a accepté votre demande : l’empreinte bancaire est aussitôt libérée. Une fois la demande acceptée, contactez-nous à {{email}} pour l’annuler ; Fabrico ne facture pas de frais d’annulation.",
           "Vous disposez en principe d’un délai de rétractation de 14 jours. En réservant, vous demandez expressément que l’intervention ait lieu le jour même, avant la fin de ce délai.",
-          "Une fois l’intervention entièrement réalisée, vous ne pouvez plus exercer ce droit (article L221-28 du Code de la consommation). Si vous vous rétractez pendant l’intervention, seule la partie déjà réalisée est due (article L221-25)."
+          "Une fois l’intervention entièrement réalisée, vous ne pouvez plus exercer ce droit (article L221-28 du Code de la consommation). Si vous vous rétractez pendant l’intervention, seule la partie déjà réalisée est due (article L221-25).",
+          "Pour vous rétracter, écrivez à {{email}} avec ce modèle : « Je vous notifie ma rétractation du contrat portant sur l’intervention réservée le [date], au nom de [nom], à l’adresse [adresse]. Date et signature. »"
         ]
       },
       {
@@ -123,8 +151,9 @@ export const LEGAL_DOCS: Record<'mentions' | 'conditions' | 'confidentialite', L
           "L’intervenant est libre de se déclarer disponible ou non et d’accepter ou de refuser chaque mission, sans exclusivité ni obligation de volume.",
           "L’intervenant est seul responsable de ses obligations fiscales et sociales : il s’engage, lors de son inscription, à déclarer les revenus perçus via la plateforme conformément à la réglementation en vigueur (informations sur impots.gouv.fr et urssaf.fr). Fabrico ne réalise aucune déclaration pour son compte et ne demande pas de numéro SIRET pour s’inscrire.",
           "Comme la loi l’impose aux plateformes (article 242 bis du Code général des impôts), Fabrico informe l’intervenant de ses obligations, lui adresse chaque année un récapitulatif des sommes perçues et transmet ce récapitulatif à l’administration fiscale.",
-          "Le versement intervient par Stripe après validation du client : main-d’œuvre facturée moins la commission de service Fabrico (20 %), plus la totalité du matériel imprévu.",
-          "Un compte est suspendu automatiquement si la note moyenne passe sous 4 sur 5, à partir de cinq avis reçus. L’intervenant peut contester cette suspension auprès de {{email}}."
+          "Le versement intervient par Stripe selon l’article 5 : main-d’œuvre facturée moins la commission de service Fabrico (20 %), plus la totalité du matériel imprévu. Il peut être réduit ou supprimé après un signalement fondé (article 6).",
+          "Un compte est suspendu automatiquement si la note moyenne passe sous 4 sur 5, à partir de cinq avis reçus. L’intervenant peut contester cette suspension auprès de {{email}}.",
+          "Toute suspension est motivée et communiquée par écrit à l’intervenant. Une personne de l’équipe réexamine la décision sur simple demande. Fabrico prévient les intervenants au moins 15 jours avant une modification de ces conditions."
         ]
       },
       {
@@ -161,16 +190,16 @@ export const LEGAL_DOCS: Record<'mentions' | 'conditions' | 'confidentialite', L
         "h": "13. Paiement exclusivement via Fabrico",
         "p": [
           "Toute intervention obtenue grâce à Fabrico est réservée et payée sur Fabrico, y compris si le client et l’intervenant se recontactent pour une nouvelle intervention dans les 12 mois.",
-          "Pour le client, un paiement en dehors de la plateforme fait perdre toutes les protections du service : paiement bloqué jusqu’à validation, traitement des litiges, avis vérifiés et points de fidélité.",
+          "Pour le client, un paiement en dehors de la plateforme fait perdre toutes les protections du service : argent gardé jusqu’à confirmation, traitement des signalements, avis vérifiés et points de fidélité.",
           "Pour l’intervenant, solliciter ou accepter un paiement en dehors de la plateforme pour un client rencontré via Fabrico est un manquement aux présentes conditions : il peut entraîner la suspension puis la fermeture du compte."
         ]
       },
       {
         "h": "14. Programme de fidélité",
         "p": [
-          "Chaque intervention payée sur Fabrico rapporte au client 1 point par euro payé, hors matériel. Les points sont crédités à la validation de l’intervention.",
+          "Chaque intervention payée sur Fabrico rapporte au client 1 point par euro payé, hors matériel. Les points sont crédités quand le paiement est versé à l’intervenant.",
           "Dès 100 points, le client peut utiliser une réduction de 10 % sur la main-d’œuvre et les frais de service de sa prochaine intervention ; 100 points sont alors déduits. Le matériel n’est pas concerné. La réduction est prise en charge par Fabrico et ne modifie pas la somme versée à l’intervenant.",
-          "Les points n’ont pas de valeur monétaire : ils ne sont ni remboursables, ni échangeables contre de l’argent, ni cessibles. Une intervention annulée ou remboursée ne rapporte pas de points.",
+          "Les points n’ont pas de valeur monétaire : ils ne sont ni remboursables, ni échangeables contre de l’argent, ni cessibles. Une intervention annulée ou remboursée en totalité ne rapporte pas de points, et les points utilisés sont rendus.",
           "Fabrico peut faire évoluer ou arrêter le programme en prévenant les clients au moins 30 jours à l’avance ; une réduction déjà débloquée reste utilisable pendant ce délai."
         ]
       },
@@ -200,32 +229,41 @@ export const LEGAL_DOCS: Record<'mentions' | 'conditions' | 'confidentialite', L
       {
         "h": "Responsable du traitement",
         "p": [
-          "{{societe}}, {{siege}}. Pour toute question sur vos données : {{dpo}}."
+          "Vos données sont traitées par [[{{nom_commercial}}, nom commercial de ]]{{societe}}, {{siege}}. Pour toute question ou demande sur vos données : {{dpo}}."
         ]
       },
       {
         "h": "Données collectées",
         "p": [
           [
-            "Compte : adresse e-mail, nom, téléphone.",
+            "Compte : adresse e-mail, nom, mot de passe (enregistré sous forme illisible), type de compte.",
             "Demande d’intervention : adresse, position GPS de l’adresse, description et photos du problème.",
             "Intervenants : identité et coordonnées bancaires (vérifiées et conservées par Stripe), photos de réalisations, point de départ et zone d’intervention, disponibilité.",
             "Échanges : messages et photos envoyés dans la messagerie (numéros de téléphone, e-mails et coordonnées bancaires y sont masqués automatiquement), avis.",
-            "Paiement : référence de transaction. Votre numéro de carte est traité uniquement par Stripe.",
+            "Paiement : montants, dates, référence de transaction, remboursements. Votre numéro de carte est traité uniquement par Stripe.",
             "Notifications : identifiant technique de l’appareil si vous activez les alertes.",
-            "Programme de fidélité : historique de vos points et des réductions utilisées."
-          ]
+            "Programme de fidélité : historique de vos points et des réductions utilisées.",
+            "Signalements : motif, photos et décision."
+          ],
+          "Les données de compte, d’adresse et de paiement sont nécessaires au service : sans elles, une intervention ne peut pas être réservée. Les photos, les notifications et la position de votre appareil sont facultatives."
         ]
       },
       {
         "h": "Pourquoi et sur quelle base",
         "p": [
           [
-            "Exécuter le service que vous demandez (mise en relation, paiement, messagerie) : contrat.",
+            "Exécuter le service que vous demandez (mise en relation, paiement protégé, messagerie, remboursements) : contrat.",
             "Tenir la comptabilité et transmettre à l’administration fiscale les informations que la loi impose aux plateformes : obligation légale.",
             "Prévenir la fraude, assurer la sécurité et la qualité du service, y compris la suspension des comptes mal notés : intérêt légitime.",
             "Envoyer des notifications et utiliser votre position : consentement, retirable à tout moment dans les réglages de votre appareil."
-          ]
+          ],
+          "Fabrico ne vend pas vos données et ne les utilise pas pour de la publicité."
+        ]
+      },
+      {
+        "h": "Décisions automatiques",
+        "p": [
+          "Deux règles s’appliquent automatiquement : un intervenant dont la note moyenne passe sous 4 sur 5, à partir de cinq avis, est suspendu ; un paiement sans signalement est versé après 48 heures. Vous pouvez demander qu’une personne réexamine votre situation, donner votre point de vue et contester la décision, en écrivant à {{dpo}}."
         ]
       },
       {
@@ -255,8 +293,10 @@ export const LEGAL_DOCS: Record<'mentions' | 'conditions' | 'confidentialite', L
       {
         "h": "Vos droits",
         "p": [
-          "Vous pouvez accéder à vos données, les rectifier, les effacer, en limiter l’utilisation, vous y opposer ou les récupérer dans un format lisible. Écrivez à {{dpo}}. Nous répondons sous un mois.",
-          "Si vous estimez que vos droits ne sont pas respectés, vous pouvez adresser une réclamation à la CNIL (cnil.fr)."
+          "Vous pouvez accéder à vos données, les rectifier, les effacer, en limiter l’utilisation, vous y opposer, retirer un consentement ou les récupérer. Le téléchargement de vos données et la suppression du compte se font directement dans « Mon compte ». Pour le reste, écrivez à {{dpo}} : nous répondons sous un mois.",
+          "Un compte lié à des interventions payées ne peut pas être effacé en entier, car la loi impose de garder les pièces comptables ; les autres données sont effacées sur demande.",
+          "Vous pouvez aussi nous indiquer ce que deviendront vos données après votre décès.",
+          "Si vous estimez que vos droits ne sont pas respectés, vous pouvez adresser une réclamation à la CNIL, 3 place de Fontenoy, TSA 80715, 75334 Paris Cedex 07 (cnil.fr)."
         ]
       },
       {
@@ -268,7 +308,8 @@ export const LEGAL_DOCS: Record<'mentions' | 'conditions' | 'confidentialite', L
       {
         "h": "Sécurité",
         "p": [
-          "Les échanges sont chiffrés. L’accès aux données est limité par des règles strictes : chacun ne voit que ce qui concerne ses propres missions."
+          "Les échanges sont chiffrés, les mots de passe ne sont lisibles par personne et des sauvegardes sont faites régulièrement. L’accès est limité par des règles strictes : chacun ne voit que ce qui concerne ses propres missions.",
+          "En cas de violation de données présentant un risque pour vous, la CNIL est prévenue sous 72 heures et vous êtes informé si ce risque est élevé."
         ]
       }
     ]
