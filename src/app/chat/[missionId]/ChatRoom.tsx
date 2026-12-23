@@ -59,7 +59,7 @@ export default function ChatRoom({ chatId, userId, initial, closesAt, otherName,
 
   return (
     <div className="flex h-dvh flex-col bg-concrete">
-      <header className="flex items-center gap-3 border-b border-line bg-white px-4 pb-3 pt-[calc(env(safe-area-inset-top)+12px)]">
+      <header className="flex items-center gap-3 border-b border-line bg-surface px-4 pb-3 pt-[calc(env(safe-area-inset-top)+12px)]">
         <Link href={backHref} aria-label="Retour" className="grid h-10 w-10 place-items-center rounded-full bg-concrete text-lg">‹</Link>
         <div className="min-w-0">
           <p className="truncate font-bold">{otherName}</p>
@@ -68,11 +68,11 @@ export default function ChatRoom({ chatId, userId, initial, closesAt, otherName,
       </header>
 
       {closesAt && (
-        <p className="bg-hiviz px-4 py-2 text-center text-xs font-semibold">
+        <p className="bg-hiviz text-night px-4 py-2 text-center text-xs font-semibold">
           {closed ? 'Discussion fermée' : `Discussion ouverte jusqu’au ${new Date(closesAt).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}`}
         </p>
       )}
-      <p className="border-b border-line bg-white px-4 py-2 text-center text-xs text-mute">
+      <p className="border-b border-line bg-surface px-4 py-2 text-center text-xs text-mute">
         Numéros, e-mails et coordonnées bancaires sont masqués automatiquement. Réglez uniquement sur Fabrico.
       </p>
 
@@ -82,11 +82,11 @@ export default function ChatRoom({ chatId, userId, initial, closesAt, otherName,
           const mine = m.sender_id === userId
           return (
             <li key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
-              <div className={`max-w-[80%] rounded-[18px] px-4 py-2 text-[15px] ${mine ? 'rounded-br-[6px] bg-ink text-white' : 'rounded-bl-[6px] bg-white'}`}>
+              <div className={`max-w-[80%] rounded-[18px] px-4 py-2 text-[15px] ${mine ? 'rounded-br-[6px] bg-raised text-ink' : 'rounded-bl-[6px] bg-surface'}`}>
                 {m.photo_path && <SignedImage bucket="chat-photos" path={m.photo_path} alt="Photo envoyée" className="mb-1 h-48 w-56 rounded-[12px]" />}
                 {m.body && <p className="whitespace-pre-line">{m.body}</p>}
-                {m.masked && <p className={`mt-1 text-[11px] italic ${mine ? 'text-white/70' : 'text-mute'}`}>Coordonnées masquées pour votre sécurité.</p>}
-                <p className={`mt-0.5 text-right text-[10px] ${mine ? 'text-white/60' : 'text-mute'}`}>
+                {m.masked && <p className={`mt-1 text-[11px] italic ${mine ? 'text-mute' : 'text-mute'}`}>Coordonnées masquées pour votre sécurité.</p>}
+                <p className={`mt-0.5 text-right text-[10px] ${mine ? 'text-mute' : 'text-mute'}`}>
                   {new Date(m.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
                 </p>
               </div>
@@ -100,7 +100,7 @@ export default function ChatRoom({ chatId, userId, initial, closesAt, otherName,
 
       {!closed && (
         <form
-          className="flex items-end gap-2 border-t border-line bg-white px-3 pb-[calc(env(safe-area-inset-bottom)+10px)] pt-3"
+          className="flex items-end gap-2 border-t border-line bg-surface px-3 pb-[calc(env(safe-area-inset-bottom)+10px)] pt-3"
           onSubmit={async (e) => {
             e.preventDefault()
             const body = text.trim()
@@ -114,7 +114,7 @@ export default function ChatRoom({ chatId, userId, initial, closesAt, otherName,
           </label>
           <textarea rows={1} className="field max-h-32 min-h-12 resize-none py-3" placeholder="Votre message"
             value={text} maxLength={2000} onChange={(e) => setText(e.target.value)} />
-          <button className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-hiviz font-bold" disabled={sending || !text.trim()} aria-label="Envoyer">
+          <button className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-hiviz text-night font-bold" disabled={sending || !text.trim()} aria-label="Envoyer">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden><path d="M5 12h14M13 6l6 6-6 6" /></svg>
           </button>
         </form>

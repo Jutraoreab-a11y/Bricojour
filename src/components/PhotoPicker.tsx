@@ -46,19 +46,19 @@ export default function PhotoPicker({ bucket, max, paths, onAdd, onRemove, addLa
     <div>
       <div className="grid grid-cols-3 gap-2">
         {paths.map((p) => (
-          <div key={p} className="relative aspect-square overflow-hidden rounded-[12px] border border-line bg-white">
+          <div key={p} className="relative aspect-square overflow-hidden rounded-[12px] border border-line bg-surface">
             {previews[p]
               // eslint-disable-next-line @next/next/no-img-element
               ? <img src={previews[p]} alt="" className="h-full w-full object-cover" />
               : <SignedImage bucket={bucket} path={p} alt="" className="h-full w-full" />}
             {onRemove && (
               <button type="button" onClick={() => onRemove(p)} aria-label="Retirer la photo"
-                className="absolute right-1 top-1 grid h-7 w-7 place-items-center rounded-full bg-ink/80 text-sm text-white">×</button>
+                className="absolute right-1 top-1 grid h-7 w-7 place-items-center rounded-full bg-night/80 text-sm text-ink">×</button>
             )}
           </div>
         ))}
         {paths.length < max && (
-          <label className="grid aspect-square cursor-pointer place-items-center rounded-[12px] border-2 border-dashed border-line bg-white p-2 text-center text-xs font-semibold text-mute hover:border-ink">
+          <label className="grid aspect-square cursor-pointer place-items-center rounded-[12px] border-2 border-dashed border-line bg-surface p-2 text-center text-xs font-semibold text-mute hover:border-ink">
             <input type="file" accept={Object.keys(TYPES).join(',')} multiple={max - paths.length > 1} className="sr-only" onChange={handle} disabled={busy} />
             {busy ? 'Envoi…' : <span><span className="block text-2xl leading-none text-ink">+</span>{addLabel}</span>}
           </label>

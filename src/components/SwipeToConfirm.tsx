@@ -30,16 +30,16 @@ export default function SwipeToConfirm({ label, onConfirm, disabled }: {
   const locked = disabled || state !== 'idle'
 
   return (
-    <div ref={track} className="relative h-16 select-none overflow-hidden rounded-full bg-ink" aria-disabled={locked}>
-      <div className="absolute inset-y-0 left-0 bg-hiviz" style={{ width: x + KNOB + PAD * 2, transition: dragging ? 'none' : 'width .25s' }} aria-hidden />
-      <span className="pointer-events-none absolute inset-0 grid place-items-center pl-12 text-sm font-bold text-white mix-blend-difference">
+    <div ref={track} className="relative h-16 select-none overflow-hidden rounded-full border border-line bg-raised" aria-disabled={locked}>
+      <div className="absolute inset-y-0 left-0 bg-hiviz/25" style={{ width: x + KNOB + PAD * 2, transition: dragging ? 'none' : 'width .25s' }} aria-hidden />
+      <span className="pointer-events-none absolute inset-0 grid place-items-center pl-12 text-sm font-bold text-ink">
         {state === 'busy' ? 'Paiement en cours…' : state === 'done' ? 'Validé' : label}
       </span>
       <button
         type="button"
         aria-label={label}
         disabled={locked}
-        className="absolute top-1 grid touch-none place-items-center rounded-full bg-white text-xl text-ink shadow"
+        className="absolute top-1 grid touch-none place-items-center rounded-full bg-hiviz text-xl text-night shadow"
         style={{ left: PAD + x, width: KNOB, height: KNOB, transition: dragging ? 'none' : 'left .25s' }}
         onPointerDown={(e) => {
           if (locked) return

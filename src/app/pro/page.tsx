@@ -35,7 +35,6 @@ export default async function Pro() {
           <h1 className="display text-3xl">Bonjour {me.full_name?.split(' ')[0] ?? ''}</h1>
           <div className="mt-1"><Stars value={Number(me.rating_avg)} count={me.rating_count} /></div>
         </div>
-        <Link href="/pro/inscription" className="btn-small border-2 border-line">Mon profil</Link>
       </div>
 
       {me.worker_status === 'suspended' && (

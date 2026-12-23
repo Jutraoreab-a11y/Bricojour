@@ -6,7 +6,7 @@ import { createServerClient, type CookieOptions } from '@supabase/ssr'
  * Landing, espaces particulier / intervenant, réservation, tarifs et pages légales
  * restent accessibles sans compte.
  */
-const PRIVATE = ['/missions', '/chat', '/pro', '/admin']
+const PRIVATE = ['/missions', '/chat', '/pro', '/admin', '/compte', '/espace']
 
 const isPrivate = (path: string) => PRIVATE.some((p) => path === p || path.startsWith(`${p}/`))
 

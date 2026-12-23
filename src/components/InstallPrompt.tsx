@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { usePathname } from 'next/navigation'
 import { enablePush, pushSupported } from '@/lib/push-client'
 import { APP_NAME } from '@/lib/config'
 
@@ -9,6 +10,9 @@ type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoic
 const DISMISS_KEY = 'install-prompt-dismissed'
 
 export default function InstallPrompt() {
+  const path = usePathname()
+  // Jamais par-dessus la page d'accueil, l'inscription ou une réservation en cours.
+  const allowed = ['/client', '/handyman', '/missions', '/pro', '/compte'].some((p) => path.startsWith(p))
   const [open, setOpen] = useState(false)
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null)
   const [isIos, setIsIos] = useState(false)
@@ -66,12 +70,12 @@ export default function InstallPrompt() {
     )
   }
 
-  if (!open) return null
+  if (!open || !allowed) return null
 
   return (
     <div role="dialog" aria-modal="false" aria-labelledby="install-title"
-      className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-md px-3 pb-[calc(env(safe-area-inset-bottom)+12px)]">
-      <div className="sheet shadow-[0_-8px_30px_rgba(29,39,51,0.18)]">
+      className="fixed inset-x-0 bottom-0 z-50 mx-auto max-w-md px-3 pb-[calc(env(safe-area-inset-bottom)+12px)]">
+      <div className="sheet shadow-[0_-8px_30px_rgba(0,0,0,0.5)]">
         <div className="tape -mx-5 -mt-5 mb-4 h-5 rounded-t-[20px]" aria-hidden />
         <h2 id="install-title" className="text-lg font-bold">Gardez {APP_NAME} sous la main</h2>
         <p className="mt-1 text-sm text-mute">

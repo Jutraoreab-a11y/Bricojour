@@ -34,7 +34,7 @@ export default function ReviewForm({ missionId, userId, who }: { missionId: stri
         {[1, 2, 3, 4, 5].map((n) => (
           <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n} sur 5`}
             onClick={() => setRating(n)}
-            className={`grid h-12 w-12 place-items-center rounded-[12px] text-2xl ${n <= rating ? 'bg-hiviz text-ink' : 'bg-concrete text-mute'}`}>
+            className={`grid h-12 w-12 place-items-center rounded-[12px] text-2xl ${n <= rating ? 'bg-hiviz text-night' : 'bg-concrete text-mute'}`}>
             ★
           </button>
         ))}

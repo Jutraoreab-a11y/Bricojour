@@ -15,7 +15,7 @@ export default async function Particulier() {
     <Page>
       <section>
         <div className="tape rounded-[6px] px-3 pb-2 pt-6">
-          <p className="text-sm font-bold">Interventions possibles {today}</p>
+          <p className="text-sm font-bold text-night">Interventions possibles {today}</p>
         </div>
         <h1 className="display mt-7 text-[2.65rem]">Un bricoleur chez vous aujourd’hui.</h1>
         <p className="mt-4 text-lg text-mute">
@@ -57,7 +57,7 @@ export default async function Particulier() {
             ['Vous validez d’un geste', 'Vous confirmez les heures réelles et le matériel éventuel. Le paiement part à ce moment-là.'],
           ].map(([t, d], i) => (
             <li key={t} className="flex gap-4">
-              <span className="display grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ink text-lg text-hiviz">{i + 1}</span>
+              <span className="display grid h-10 w-10 shrink-0 place-items-center rounded-full bg-hiviz text-lg text-night">{i + 1}</span>
               <div>
                 <p className="font-semibold">{t}</p>
                 <p className="text-sm text-mute">{d}</p>

@@ -85,13 +85,13 @@ export default function Onboarding({ userId, kycStatus, radiusKm, categories, re
           </p>
           {kycStatus !== 'verified' && (
             <label className="mt-4 flex items-start gap-3 text-sm">
-              <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-ink" checked={accepted} onChange={(e) => { setAccepted(e.target.checked); setError('') }} />
+              <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-hiviz" checked={accepted} onChange={(e) => { setAccepted(e.target.checked); setError('') }} />
               <span>J’accepte les <Link href="/terms" target="_blank" className="font-semibold underline">conditions générales</Link>, notamment l’article 9 sur les intervenants.</span>
             </label>
           )}
           {kycStatus !== 'verified' && (
             <label className="mt-3 flex items-start gap-3 text-sm">
-              <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-ink" checked={declares} onChange={(e) => { setDeclares(e.target.checked); setError('') }} />
+              <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-hiviz" checked={declares} onChange={(e) => { setDeclares(e.target.checked); setError('') }} />
               <span>J’accepte de déclarer mes revenus perçus via la plateforme conformément à la réglementation en vigueur.</span>
             </label>
           )}
@@ -123,7 +123,7 @@ export default function Onboarding({ userId, kycStatus, radiusKm, categories, re
                       onAdd={(p) => addPhoto(c.id, p)} onRemove={locked ? undefined : removePhoto} addLabel="Réalisation" />
                   </div>
                   {!req && (
-                    <button className="btn-small mt-3 bg-ink text-white disabled:opacity-40" disabled={photos.length < 2}
+                    <button className="btn-small mt-3 bg-ink text-night disabled:opacity-40" disabled={photos.length < 2}
                       onClick={() => requestCategory(c.id)}>
                       {photos.length < 2 ? `Encore ${2 - photos.length} photo${photos.length === 1 ? '' : 's'}` : 'Demander l’accès'}
                     </button>
@@ -137,7 +137,7 @@ export default function Onboarding({ userId, kycStatus, radiusKm, categories, re
         <li className="sheet">
           <h2 className="font-bold">3. Votre zone</h2>
           <label htmlFor="radius" className="mt-2 block text-sm text-mute">Distance maximale depuis votre point de départ : <strong className="text-ink">{radius} km</strong></label>
-          <input id="radius" type="range" min={2} max={30} step={1} value={radius} className="mt-3 w-full accent-ink"
+          <input id="radius" type="range" min={2} max={30} step={1} value={radius} className="mt-3 w-full accent-hiviz"
             onChange={(e) => setRadius(Number(e.target.value))} onPointerUp={() => saveRadius(radius)} onKeyUp={() => saveRadius(radius)} />
           <p className="mt-2 text-sm text-mute">Le point de départ s’enregistre depuis votre tableau de bord.</p>
         </li>

@@ -13,10 +13,10 @@ export default function PushBanner({ text }: { text: string }) {
 
   if (!show) return null
   return (
-    <div className="mb-5 rounded-[16px] bg-ink p-4 text-white">
+    <div className="mb-5 rounded-[16px] bg-raised p-4 text-ink">
       <p className="text-sm">{text}</p>
       <button
-        className="btn-small mt-3 bg-hiviz text-ink"
+        className="btn-small mt-3 bg-hiviz text-night"
         onClick={async () => {
           const r = await enablePush()
           if (r === 'ok') setShow(false)
@@ -25,7 +25,7 @@ export default function PushBanner({ text }: { text: string }) {
       >
         Activer les alertes
       </button>
-      {msg && <p className="mt-2 text-xs text-white/80">{msg}</p>}
+      {msg && <p className="mt-2 text-xs text-mute">{msg}</p>}
     </div>
   )
 }

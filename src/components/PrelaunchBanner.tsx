@@ -5,9 +5,9 @@ import { bookingsOpen } from '@/lib/launch'
 export default function PrelaunchBanner() {
   if (bookingsOpen()) return null
   return (
-    <div className="bg-ink px-5 py-2.5 text-center text-sm text-white" role="status">
-      Fabrico ouvre bientôt : les réservations ne sont pas encore ouvertes.{' '}
-      <Link href="/handyman/dashboard" className="font-semibold text-hiviz underline underline-offset-4">Les intervenants peuvent déjà s’inscrire</Link>
+    <div className="border-b border-line bg-raised px-5 py-2.5 text-center text-sm" role="status">
+      Ouverture bientôt : aucune réservation payante pour le moment.{' '}
+      <Link href="/auth/signup?role=worker" className="font-semibold text-hiviz underline underline-offset-4">Intervenants, inscrivez-vous déjà</Link>
     </div>
   )
 }

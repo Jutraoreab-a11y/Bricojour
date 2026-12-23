@@ -66,13 +66,13 @@ export default function ProDashboard({ userId, available, hasLocation, radiusKm,
       <PushBanner text="Activez les alertes : les missions sont attribuées au premier qui accepte." />
 
       <button onClick={toggle} aria-pressed={isAvailable}
-        className={`flex w-full items-center justify-between rounded-[20px] p-5 text-left transition-colors ${isAvailable ? 'bg-hiviz' : 'bg-white border border-line'}`}>
+        className={`flex w-full items-center justify-between rounded-[20px] p-5 text-left transition-colors ${isAvailable ? 'bg-hiviz text-night' : 'bg-surface border border-line'}`}>
         <span>
           <span className="display block text-2xl">{isAvailable ? 'Disponible' : 'Indisponible'}</span>
           <span className="text-sm">{isAvailable ? `Vous recevez les missions à moins de ${radiusKm} km.` : 'Touchez pour recevoir des missions.'}</span>
         </span>
-        <span className={`relative h-8 w-14 shrink-0 rounded-full ${isAvailable ? 'bg-ink' : 'bg-line'}`} aria-hidden>
-          <span className={`absolute top-1 h-6 w-6 rounded-full bg-white transition-[left] ${isAvailable ? 'left-7' : 'left-1'}`} />
+        <span className={`relative h-8 w-14 shrink-0 rounded-full ${isAvailable ? 'bg-night' : 'bg-line'}`} aria-hidden>
+          <span className={`absolute top-1 h-6 w-6 rounded-full bg-ink transition-[left] ${isAvailable ? 'left-7' : 'left-1'}`} />
         </span>
       </button>
       <button onClick={saveLocation} className="mt-2 text-sm font-semibold text-plaster">

@@ -50,7 +50,7 @@ export default function ClientMission({ mission: m, worker, chat, hasReviewed, e
         <ol className="mt-6 grid grid-cols-4 gap-1" aria-label="Avancement">
           {CLIENT_STEPS.map((s, i) => (
             <li key={s} className="text-[11px] font-semibold leading-tight">
-              <div className={`mb-1.5 h-1.5 rounded-full ${i <= stepIdx ? 'bg-ink' : 'bg-line'}`} />
+              <div className={`mb-1.5 h-1.5 rounded-full ${i <= stepIdx ? 'bg-hiviz' : 'bg-line'}`} />
               <span className={i <= stepIdx ? 'text-ink' : 'text-mute'}>{s}</span>
             </li>
           ))}
@@ -79,7 +79,7 @@ export default function ClientMission({ mission: m, worker, chat, hasReviewed, e
             <p className="text-lg font-bold">{worker.full_name ?? 'Intervenant'}</p>
             <Stars value={Number(worker.rating_avg)} count={worker.rating_count} />
           </div>
-          {chatOpen && <Link href={`/chat/${m.id}`} className="btn-small bg-ink text-white">Écrire</Link>}
+          {chatOpen && <Link href={`/chat/${m.id}`} className="btn-small bg-ink text-night">Écrire</Link>}
         </div>
       )}
 

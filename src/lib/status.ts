@@ -35,7 +35,7 @@ export function clientStepIndex(status: MissionStatus) {
 }
 
 export function statusTone(status: MissionStatus) {
-  if (status === 'awaiting_validation') return 'bg-hiviz text-ink'
+  if (status === 'awaiting_validation') return 'bg-hiviz text-night'
   if (status === 'completed') return 'bg-ok/10 text-ok'
   if (status === 'cancelled' || status === 'disputed') return 'bg-alert/10 text-alert'
   return 'bg-plaster/10 text-plaster'

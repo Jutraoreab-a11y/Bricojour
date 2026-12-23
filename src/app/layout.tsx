@@ -10,12 +10,13 @@ export const metadata: Metadata = {
   title: { default: `${APP_NAME} : un bricoleur chez vous aujourd’hui`, template: `%s | ${APP_NAME}` },
   description: 'Petite plomberie, parquet, montage, luminaire : un intervenant vérifié le jour même, prix à l’heure affiché.',
   manifest: '/manifest.webmanifest',
-  appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: 'default' },
+  appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: 'black-translucent' },
   icons: { icon: [{ url: '/icons/logo.svg', type: 'image/svg+xml' }, { url: '/icons/icon-192.png', sizes: '192x192' }], apple: '/icons/apple-touch-icon.png' },
 }
 
 export const viewport: Viewport = {
-  themeColor: '#F5C400',
+  themeColor: '#10161D',
+  colorScheme: 'dark',
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',

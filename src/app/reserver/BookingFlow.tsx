@@ -17,6 +17,14 @@ const DRAFT_KEY = 'fabrico-booking-draft'
 type Draft = { categoryId: number; title: string; description: string; hours: number; slot: Slot; address: Address }
 const STEPS = ['Type de travaux', 'Le problème', 'Adresse', 'Paiement']
 
+/** Demandes courantes, pour ne pas partir d'une page blanche. */
+const IDEAS: Record<string, string[]> = {
+  'plomberie-surface': ['Robinet qui goutte', 'Fuite sous l’évier', 'Siphon bouché'],
+  'fixation-montage': ['Meuble à monter', 'Étagère à fixer', 'Support TV à poser'],
+  'electricite-cosmetique': ['Luminaire à changer', 'Prise à remplacer', 'Interrupteur à remplacer'],
+  'sols-parquet': ['Lame de parquet décollée', 'Plinthe à recoller'],
+}
+
 export default function BookingFlow({ categories, initialSlug, resume, insured, open, loyaltyPoints }: {
   categories: Category[]
   initialSlug?: string
@@ -37,6 +45,10 @@ export default function BookingFlow({ categories, initialSlug, resume, insured, 
   const [payment, setPayment] = useState<{ missionId: string; clientSecret: string; amount: number } | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  // Un créneau déjà passé n'est plus proposé (heure de Paris).
+  const parisHour = Number(new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Paris' }).format(new Date()).replace(/\D/g, ''))
+  const slots = (Object.keys(SLOT_LABEL) as Slot[]).filter((s) => (s === 'morning' ? parisHour < 12 : s === 'afternoon' ? parisHour < 18 : true))
+  const chosenSlot: Slot = slots.includes(slot) ? slot : 'asap'
   const [accepted, setAccepted] = useState(false)
   const [needsLogin, setNeedsLogin] = useState(false)
   const canUseLoyalty = (loyaltyPoints ?? 0) >= LOYALTY.threshold
@@ -74,7 +86,7 @@ export default function BookingFlow({ categories, initialSlug, resume, insured, 
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         categoryId: category.id, title, description, photoPaths: photos,
-        estimatedHours: hours, slot, address: address.label, lat: address.lat, lng: address.lng, acceptTerms: accepted,
+        estimatedHours: hours, slot: chosenSlot, address: address.label, lat: address.lat, lng: address.lng, acceptTerms: accepted,
         useLoyalty: canUseLoyalty && useLoyalty,
       }),
     })
@@ -95,19 +107,19 @@ export default function BookingFlow({ categories, initialSlug, resume, insured, 
   return (
     <div>
       <div className="flex gap-1" aria-hidden>
-        {STEPS.map((s, i) => <div key={s} className={`h-1.5 flex-1 rounded-full ${i <= step ? 'bg-ink' : 'bg-line'}`} />)}
+        {STEPS.map((s, i) => <div key={s} className={`h-1.5 flex-1 rounded-full ${i <= step ? 'bg-hiviz' : 'bg-line'}`} />)}
       </div>
       <p className="mt-3 text-sm text-mute">Étape {step + 1} sur {STEPS.length} : {STEPS[step]}</p>
 
       {step === 0 && (
         <section>
-          <h1 className="display mt-2 text-3xl">De quoi avez-vous besoin ?</h1>
+          <h1 className="display mt-2 text-4xl">Qu’est-ce qui est cassé ?</h1>
+          <p className="mt-3 text-mute">Prix de la main-d’œuvre, plus 20 % de frais de service et de mise en relation.</p>
           <div className="mt-5 grid gap-2">
             {categories.map((c) => (
               <button key={c.id} onClick={() => { setCategoryId(c.id); setHours(Number(c.min_billed_hours)); setStep(1) }}
-                className={`rounded-[16px] border-2 bg-white p-4 text-left ${c.id === categoryId ? 'border-ink' : 'border-line'}`}>
+                className={`rounded-[20px] border-2 bg-surface p-5 text-left ${c.id === categoryId ? 'border-hiviz' : 'border-line hover:border-mute'}`}>
                 <span className="flex justify-between gap-3 font-bold"><span>{c.name}</span><span>{formatEuros(c.hourly_rate_cents)}/h</span></span>
-                <span className="block text-right text-xs text-mute">+ 20 % de frais de service et de mise en relation</span>
                 <span className="mt-1 block text-sm text-mute">{c.description}</span>
                 {c.excluded_work && <span className="mt-2 block text-xs text-mute">Non inclus : {c.excluded_work}</span>}
               </button>
@@ -122,6 +134,13 @@ export default function BookingFlow({ categories, initialSlug, resume, insured, 
           <label htmlFor="title" className="label mt-5">En quelques mots</label>
           <input id="title" className="field" maxLength={120} placeholder="Ex. : fuite sous l’évier de la cuisine"
             value={title} onChange={(e) => setTitle(e.target.value)} />
+          {!title && (
+            <div className="mt-2 flex flex-wrap gap-2" aria-label="Suggestions">
+              {(IDEAS[category.slug] ?? []).map((t) => (
+                <button key={t} type="button" onClick={() => setTitle(t)} className="min-h-11 rounded-full border border-line bg-surface px-4 text-sm font-semibold hover:border-hiviz">{t}</button>
+              ))}
+            </div>
+          )}
 
           <label htmlFor="desc" className="label mt-4">Détails utiles (facultatif)</label>
           <textarea id="desc" className="field" rows={3} maxLength={2000} placeholder="Accès, étage, matériel déjà sur place…"
@@ -139,9 +158,9 @@ export default function BookingFlow({ categories, initialSlug, resume, insured, 
 
           <p className="label mt-5">Quand, aujourd’hui ?</p>
           <div className="grid grid-cols-2 gap-2">
-            {(Object.keys(SLOT_LABEL) as Slot[]).map((s) => (
-              <button key={s} type="button" aria-pressed={slot === s} onClick={() => setSlot(s)}
-                className={`rounded-[12px] border-2 py-3 text-sm font-semibold ${slot === s ? 'border-ink bg-ink text-white' : 'border-line bg-white'}`}>
+            {slots.map((s) => (
+              <button key={s} type="button" aria-pressed={chosenSlot === s} onClick={() => setSlot(s)}
+                className={`min-h-12 rounded-full border-2 px-2 text-sm font-semibold ${chosenSlot === s ? 'border-hiviz bg-hiviz text-night' : 'border-line bg-surface'}`}>
                 {SLOT_LABEL[s]}
               </button>
             ))}
@@ -171,7 +190,7 @@ export default function BookingFlow({ categories, initialSlug, resume, insured, 
           <dl className="sheet mt-5 space-y-3 text-sm">
             <div className="flex justify-between gap-4"><dt className="text-mute">Travaux</dt><dd className="text-right font-semibold">{category.name}</dd></div>
             <div className="flex justify-between gap-4"><dt className="text-mute">Adresse</dt><dd className="text-right font-semibold">{address.label}</dd></div>
-            <div className="flex justify-between gap-4"><dt className="text-mute">Créneau</dt><dd className="font-semibold">{SLOT_LABEL[slot]}</dd></div>
+            <div className="flex justify-between gap-4"><dt className="text-mute">Créneau</dt><dd className="font-semibold">{SLOT_LABEL[chosenSlot]}</dd></div>
             <div className="flex justify-between gap-4 border-t border-line pt-3"><dt className="text-mute">Main-d’œuvre ({formatHours(hours)} à {formatEuros(category.hourly_rate_cents)}/h)</dt><dd className="font-semibold">{formatEuros(clientPrice(category.hourly_rate_cents, hours).labor)}</dd></div>
             <div className="flex justify-between gap-4"><dt className="text-mute">{CLIENT_FEE_LABEL} (20 %)</dt><dd className="font-semibold">{formatEuros(clientPrice(category.hourly_rate_cents, hours).serviceFee)}</dd></div>
             {discount > 0 && (
@@ -180,7 +199,7 @@ export default function BookingFlow({ categories, initialSlug, resume, insured, 
             <div className="flex justify-between gap-4 border-t border-line pt-3 text-base"><dt>Estimation</dt><dd className="font-bold">{formatEuros(clientPrice(category.hourly_rate_cents, hours).total - discount)}</dd></div>
           </dl>
 
-          <div className="mt-4 rounded-[16px] bg-ink/5 p-4 text-sm">
+          <div className="mt-4 rounded-[16px] bg-raised p-4 text-sm">
             <p className="font-semibold">Votre carte n’est pas débitée maintenant.</p>
             <p className="mt-1 text-mute">
               Nous bloquons un montant maximum le temps de l’intervention. Vous ne payez que les heures réelles et le matériel que vous acceptez.
@@ -193,7 +212,7 @@ export default function BookingFlow({ categories, initialSlug, resume, insured, 
 
           {canUseLoyalty && !payment && (
             <label className="mt-4 flex items-start gap-3 rounded-[16px] border-2 border-ok/30 bg-ok/5 p-4 text-sm">
-              <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-ink" checked={useLoyalty} onChange={(e) => setUseLoyalty(e.target.checked)} />
+              <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-hiviz" checked={useLoyalty} onChange={(e) => setUseLoyalty(e.target.checked)} />
               <span>
                 <span className="block font-semibold">Utiliser ma réduction de 10 %</span>
                 <span className="text-mute">Vous avez {loyaltyPoints} points : {LOYALTY.threshold} seront utilisés à la validation de l’intervention.</span>
@@ -202,27 +221,27 @@ export default function BookingFlow({ categories, initialSlug, resume, insured, 
           )}
 
           {!open && !payment ? (
-            <div className="mt-6 rounded-[16px] bg-ink p-5 text-white">
+            <div className="mt-6 rounded-[16px] bg-raised p-5 text-ink">
               <p className="font-semibold">Les réservations ouvrent très bientôt.</p>
-              <p className="mt-1 text-sm text-white/80">Aucun paiement n’est possible pour le moment. Revenez dans quelques jours : votre estimation restera la même.</p>
-              <button className="btn-ghost mt-4 border-white/30 text-white" onClick={() => setStep(2)}>Retour</button>
+              <p className="mt-1 text-sm text-mute">Aucun paiement n’est possible pour le moment. Cette estimation est calculée avec les vrais tarifs.</p>
+              <button className="btn-ghost mt-4 border-line" onClick={() => setStep(2)}>Retour</button>
             </div>
           ) : !payment ? (
             <>
               <label className="mt-5 flex items-start gap-3 text-sm">
-                <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-ink" checked={accepted} onChange={(e) => { setAccepted(e.target.checked); setError('') }} />
+                <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-hiviz" checked={accepted} onChange={(e) => { setAccepted(e.target.checked); setError('') }} />
                 <span>
                   J’accepte les <Link href="/terms" target="_blank" className="font-semibold underline">conditions générales</Link> et je demande que l’intervention ait lieu aujourd’hui, avant la fin du délai de rétractation. Je perds ce droit une fois l’intervention entièrement réalisée.
                 </span>
               </label>
               {error && <p className="error">{error}</p>}
               {needsLogin && (
-                <div className="mt-4 rounded-[14px] bg-ink p-4 text-white">
+                <div className="mt-4 rounded-[14px] bg-raised p-4 text-ink">
                   <p className="font-semibold">Dernière étape : identifiez-vous</p>
-                  <p className="mt-1 text-sm text-white/80">Votre demande est gardée. Après connexion, vous revenez directement au paiement.</p>
+                  <p className="mt-1 text-sm text-mute">Votre demande est gardée. Après connexion, vous revenez directement au paiement.</p>
                   <div className="mt-3 grid grid-cols-2 gap-2">
-                    <Link href={`/auth/signup?next=${encodeURIComponent('/reserver?reprise=1')}`} className="btn-small bg-hiviz text-ink">Créer un compte</Link>
-                    <Link href={`/auth/login?next=${encodeURIComponent('/reserver?reprise=1')}`} className="btn-small border-2 border-white/30">Se connecter</Link>
+                    <Link href={`/auth/signup?next=${encodeURIComponent('/reserver?reprise=1')}`} className="btn-small bg-hiviz text-night">Créer un compte</Link>
+                    <Link href={`/auth/login?next=${encodeURIComponent('/reserver?reprise=1')}`} className="btn-small border-2 border-line">Se connecter</Link>
                   </div>
                 </div>
               )}
@@ -237,7 +256,7 @@ export default function BookingFlow({ categories, initialSlug, resume, insured, 
               <Elements stripe={stripePromise} options={{
                 clientSecret: payment.clientSecret,
                 locale: 'fr',
-                appearance: { theme: 'stripe', variables: { colorPrimary: '#1D2733', borderRadius: '12px', fontFamily: 'system-ui, sans-serif' } },
+                appearance: { theme: 'night', variables: { colorPrimary: '#F5C400', colorBackground: '#1A232D', colorText: '#F1F4F2', colorDanger: '#FF8F85', borderRadius: '16px', fontFamily: 'system-ui, sans-serif' } },
               }}>
                 <PaymentForm missionId={payment.missionId} />
               </Elements>

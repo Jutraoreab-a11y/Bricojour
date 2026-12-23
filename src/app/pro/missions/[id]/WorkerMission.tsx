@@ -68,7 +68,7 @@ export default function WorkerMission({ mission: m, clientName, chatOpen, hasRev
       <div className="sheet mt-5 space-y-3">
         <div className="flex items-center justify-between gap-3">
           <div><p className="text-sm text-mute">Client</p><p className="font-bold">{clientName}</p></div>
-          {chatOpen && <Link href={`/chat/${m.id}`} className="btn-small bg-ink text-white">Écrire</Link>}
+          {chatOpen && <Link href={`/chat/${m.id}`} className="btn-small bg-ink text-night">Écrire</Link>}
         </div>
         <div className="border-t border-line pt-3">
           <p className="text-sm text-mute">Adresse, {SLOT_LABEL[m.slot].toLowerCase()}</p>

@@ -58,10 +58,10 @@ export default function AddressInput({ value, onChange }: { value: Address | nul
         <input id="address" className="field" autoComplete="street-address" placeholder="12 rue des Lilas, Lyon"
           value={q} onChange={(e) => { setQ(e.target.value); if (value) onChange(null) }} />
         {results.length > 0 && (
-          <ul className="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-[12px] border border-line bg-white shadow-lg">
+          <ul className="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-[16px] border border-line bg-surface shadow-lg">
             {results.map((f, i) => (
               <li key={f.properties.id ?? i}>
-                <button type="button" onClick={() => pick(f)} className="block w-full px-4 py-3 text-left text-sm hover:bg-concrete">
+                <button type="button" onClick={() => pick(f)} className="block min-h-12 w-full px-4 py-3 text-left hover:bg-raised">
                   {f.properties.label}
                 </button>
               </li>
@@ -69,7 +69,8 @@ export default function AddressInput({ value, onChange }: { value: Address | nul
           </ul>
         )}
       </div>
-      <button type="button" onClick={locate} disabled={locating} className="mt-2 text-sm font-semibold text-plaster">
+      {!value && <p className="mt-2 text-sm text-mute">Tapez votre adresse, puis choisissez-la dans la liste.</p>}
+      <button type="button" onClick={locate} disabled={locating} className="min-h-11 text-sm font-semibold text-plaster">
         {locating ? 'Localisation…' : 'Utiliser ma position actuelle'}
       </button>
       {error && <p className="error">{error}</p>}

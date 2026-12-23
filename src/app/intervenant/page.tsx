@@ -16,10 +16,10 @@ export default function Intervenant() {
         Petits dépannages du jour : un joint, une étagère, un luminaire. Vous passez disponible, vous acceptez ce qui vous arrange.
       </p>
 
-      <div className="mt-8 rounded-[20px] bg-ink p-6 text-white">
-        <p className="text-sm text-white/70">Taux horaire</p>
+      <div className="mt-8 rounded-[20px] bg-raised p-6 text-ink">
+        <p className="text-sm text-mute">Taux horaire</p>
         <p className="display mt-1 text-5xl text-hiviz">{formatEuros(RATE)}/h</p>
-        <p className="mt-2 text-sm text-white/70">
+        <p className="mt-2 text-sm text-mute">
           Soit {formatEuros(net)} net par heure après la commission de service Fabrico (20 %). 1 h minimum par intervention. Le matériel acheté sur place vous est remboursé au centime.
         </p>
       </div>
@@ -33,7 +33,7 @@ export default function Intervenant() {
             ['Recevez les alertes', 'Les missions proches arrivent sur votre téléphone. Le premier qui accepte l’obtient.'],
           ].map(([t, d], i) => (
             <li key={t} className="flex gap-4">
-              <span className="display grid h-10 w-10 shrink-0 place-items-center rounded-full bg-hiviz text-lg">{i + 1}</span>
+              <span className="display grid h-10 w-10 shrink-0 place-items-center rounded-full bg-hiviz text-night text-lg">{i + 1}</span>
               <div>
                 <p className="font-semibold">{t}</p>
                 <p className="text-sm text-mute">{d}</p>
