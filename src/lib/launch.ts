@@ -64,8 +64,8 @@ type Check = { label: string; ok: boolean; how: string; required: boolean }
 function legalChecks(): Check[] {
   const c = getCompany()
   return [
-    { label: 'Nom légal de l’éditeur', ok: !!c.societe, how: 'COMPANY_NAME (entreprise individuelle : prénom et nom de l’entrepreneur)', required: true },
-    { label: 'Forme juridique', ok: !!c.forme, how: 'COMPANY_LEGAL_FORM (ex. entrepreneur individuel (EI))', required: true },
+    { label: 'Éditeur', ok: !!c.societe, how: 'COMPANY_NAME', required: true },
+    { label: 'Forme juridique', ok: !!c.forme, how: 'COMPANY_LEGAL_FORM (ex. entreprise individuelle)', required: true },
     { label: 'Immatriculation (SIREN / RCS)', ok: !!c.rcs, how: 'COMPANY_REGISTRATION (ex. SIREN 123 456 789)', required: true },
     { label: 'Adresse du siège', ok: !!c.siege, how: 'COMPANY_ADDRESS', required: true },
     { label: 'E-mail de contact', ok: !!c.email, how: 'COMPANY_EMAIL', required: true },
