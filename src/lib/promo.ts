@@ -10,3 +10,6 @@ export function isTestCode(code: string) {
   const a = Buffer.from(code.trim().toUpperCase()), b = Buffer.from(expected)
   return expected.length > 0 && a.length === b.length && timingSafeEqual(a, b)
 }
+
+/** Le champ « code promo » ne s'affiche que si un code existe. */
+export const promoEnabled = () => !!process.env.TEST_PROMO_CODE?.trim()

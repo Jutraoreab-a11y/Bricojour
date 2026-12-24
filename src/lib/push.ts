@@ -1,6 +1,8 @@
 import 'server-only'
+import { after } from 'next/server'
 import webpush from 'web-push'
 import { createAdminClient } from './supabase/admin'
+import { logError } from './http'
 
 let configured = false
 
@@ -13,8 +15,13 @@ export function isPushEndpoint(v: unknown): v is string {
 
 export type PushPayload = { title: string; body: string; url: string }
 
+/** Part après la réponse : un service de notification lent ne fait jamais attendre l'utilisateur. */
 export async function sendPush(userIds: string[], payload: PushPayload) {
   if (!userIds.length || !process.env.VAPID_PRIVATE_KEY) return
+  after(() => deliver(userIds, payload).catch((e) => logError('notification', e)))
+}
+
+async function deliver(userIds: string[], payload: PushPayload) {
   if (!configured) {
     webpush.setVapidDetails(
       process.env.VAPID_SUBJECT!,
@@ -32,7 +39,7 @@ export async function sendPush(userIds: string[], payload: PushPayload) {
         await webpush.sendNotification(
           { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
           JSON.stringify(payload),
-          { TTL: 60 * 30, urgency: 'high' },
+          { TTL: 60 * 30, urgency: 'high', timeout: 10_000 },
         )
       } catch (e: unknown) {
         const code = (e as { statusCode?: number }).statusCode

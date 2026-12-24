@@ -25,7 +25,7 @@ const IDEAS: Record<string, string[]> = {
   'sols-parquet': ['Lame de parquet décollée', 'Plinthe à recoller'],
 }
 
-export default function BookingFlow({ categories, initialSlug, initialHours, resume, insured, open, loyaltyPoints }: {
+export default function BookingFlow({ categories, initialSlug, initialHours, resume, insured, open, loyaltyPoints, promoEnabled }: {
   categories: Category[]
   initialSlug?: string
   initialHours?: number
@@ -33,6 +33,7 @@ export default function BookingFlow({ categories, initialSlug, initialHours, res
   insured: boolean
   open: boolean
   loyaltyPoints: number | null
+  promoEnabled: boolean
 }) {
   const initial = categories.find((c) => c.slug === initialSlug)
   const [step, setStep] = useState(initial ? 1 : 0)
@@ -247,7 +248,7 @@ export default function BookingFlow({ categories, initialSlug, initialHours, res
                   J’accepte les <Link href="/terms" target="_blank" className="font-semibold underline">conditions générales</Link> et je demande que l’intervention ait lieu aujourd’hui, avant la fin du délai de rétractation. Je perds ce droit une fois l’intervention entièrement réalisée.
                 </span>
               </label>
-              {promoOpen ? (
+              {!promoEnabled ? null : promoOpen ? (
                 <div className="mt-4">
                   <label htmlFor="promo" className="label">Code promo</label>
                   <input id="promo" className="field uppercase" autoComplete="off" autoCapitalize="characters" maxLength={40} value={promo} onChange={(e) => { setPromo(e.target.value); setError('') }} />
