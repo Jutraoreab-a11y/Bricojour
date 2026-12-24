@@ -18,13 +18,16 @@ function explain(e: AuthFailure, otherwise: string) {
 }
 
 /** Google, ou e-mail et mot de passe, puis on entre. Un code n'est envoyé que pour un mot de passe oublié. */
-export default function AuthForm({ mode, next, initialRole, linkError, startWithCode }: {
+export default function AuthForm({ mode, next, initialRole, linkError, startWithCode, embedded }: {
   mode: 'login' | 'signup'
   next?: string
   initialRole: Role
   linkError?: boolean
   startWithCode?: boolean
+  /** Dans une fenêtre de l'accueil, qui a déjà son titre principal. */
+  embedded?: boolean
 }) {
+  const Title = embedded ? 'h2' : 'h1'
   const isSignup = mode === 'signup'
   const [role, setRole] = useState<Role>(initialRole)
   const [step, setStep] = useState<'form' | 'code'>('form')
@@ -117,7 +120,7 @@ export default function AuthForm({ mode, next, initialRole, linkError, startWith
   if (step === 'code') {
     return (
       <form onSubmit={submit} noValidate>
-        <h1 className="display text-4xl">Votre code</h1>
+        <Title className="display text-4xl">Votre code</Title>
         <p className="mt-3 text-mute">
           Si un compte existe pour <strong className="break-words text-ink">{mail}</strong>, un code vient d’y être envoyé. Pensez à regarder les indésirables.
         </p>
@@ -142,7 +145,7 @@ export default function AuthForm({ mode, next, initialRole, linkError, startWith
 
   return (
     <div>
-      <h1 className="display text-4xl">{isSignup ? 'Créez votre compte' : byCode ? 'Mot de passe oublié' : 'Bon retour'}</h1>
+      <Title className="display text-4xl">{isSignup ? 'Créez votre compte' : byCode ? 'Mot de passe oublié' : 'Bon retour'}</Title>
       <p className="mt-3 text-mute">
         {isSignup ? 'Gratuit. Avec Google, ou avec votre e-mail et un mot de passe.'
           : byCode ? 'Nous vous envoyons un code pour vérifier que c’est bien vous, puis vous choisissez un nouveau mot de passe.'

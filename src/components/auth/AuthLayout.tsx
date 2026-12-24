@@ -14,7 +14,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <aside className="hidden overflow-hidden rounded-[24px] border border-line bg-surface lg:sticky lg:top-28 lg:block">
           <div className="tape h-7" aria-hidden />
           <div className="p-10">
-            <p className="display text-[2.6rem]">Vos petits travaux, sans devis ni attente.</p>
+            <p className="display text-[2.6rem]">Vos petits travaux, sans appel ni attente.</p>
             <ul className="mt-9 space-y-6">
               {FACTS.map(([t, d]) => (
                 <li key={t} className="border-l-4 border-hiviz pl-5">

@@ -4,7 +4,7 @@ import Logo from '@/components/Logo'
 import { FALLBACK_CATEGORIES, getPlatformRating } from '@/lib/catalog'
 import { LEGAL_LINKS } from '@/components/LegalFooter'
 import PrelaunchBanner from '@/components/PrelaunchBanner'
-import LandingAccount from '@/components/LandingAccount'
+import LandingAccount, { LandingLogin } from '@/components/LandingAccount'
 import { bookingsOpen, insuranceActive } from '@/lib/launch'
 import Promesse from '@/components/Promesse'
 import Estimator from '@/components/Estimator'
@@ -77,6 +77,7 @@ export default async function Landing() {
               <Link href="/reserver" className="btn-primary sm:w-auto sm:px-8">{book}</Link>
               <Link href="/intervenant" className="btn-ghost sm:w-auto sm:px-8">Proposer mes services</Link>
             </div>
+            <LandingLogin />
             <ul className="mt-7 flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold text-mute" aria-label="Nos garanties">
               {[
                 { label: 'Argent gardé jusqu’à votre OK', Icon: ShieldIcon },
@@ -111,7 +112,7 @@ export default async function Landing() {
 
         <section className="border-y border-line bg-surface" aria-labelledby="steps-title">
           <div className="mx-auto max-w-[1200px] px-5 py-16 lg:px-10 lg:py-20">
-            <h2 id="steps-title" className="display text-3xl lg:text-[2.6rem]">Trois étapes, sans appel ni devis.</h2>
+            <h2 id="steps-title" className="display text-3xl lg:text-[2.6rem]">Trois étapes, sans appel ni surprise.</h2>
             <ol className="mt-10 grid gap-9 lg:grid-cols-3 lg:gap-12">
               {STEPS.map((s, i) => (
                 <li key={s.title}>
