@@ -1,7 +1,7 @@
 import type Stripe from 'stripe'
 import { getStripe, syncConnectAccount } from '@/lib/stripe'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { dispatchMission } from '@/lib/matching'
+import { finalizeQuote, syncHold } from '@/lib/payments'
 import { json } from '@/lib/http'
 
 /**
@@ -27,11 +27,13 @@ export async function POST(req: Request) {
     case 'payment_intent.amount_capturable_updated': {
       // Empreinte bancaire confirmée : on lance la recherche d'intervenants.
       const pi = event.data.object as Stripe.PaymentIntent
-      const missionId = pi.metadata.mission_id
-      if (!missionId) break
-      const { data } = await admin.from('missions').update({ status: 'searching' })
-        .eq('id', missionId).eq('status', 'pending_payment').select('id')
-      if (data?.length) await dispatchMission(missionId)
+      if (pi.metadata.mission_id) await syncHold(pi.metadata.mission_id)
+      break
+    }
+    case 'payment_intent.succeeded': {
+      // Devis payé, même si le client a fermé la page pendant la validation bancaire.
+      const pi = event.data.object as Stripe.PaymentIntent
+      if (pi.metadata.quote_id) await finalizeQuote(pi.metadata.quote_id)
       break
     }
     case 'payment_intent.canceled':

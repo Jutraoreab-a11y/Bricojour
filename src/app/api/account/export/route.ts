@@ -18,12 +18,14 @@ export async function GET() {
     supabase.from('reviews').select('*').eq('reviewer_id', id),
     supabase.from('loyalty_ledger').select('*').eq('client_id', id),
     supabase.from('worker_categories').select('*').eq('worker_id', id),
+    supabase.from('client_quotes').select('*'),
+    supabase.from('provider_quotes').select('*'),
   ])
   const failed = results.find((r) => r.error)
   if (failed) { logError('export', failed.error); return json({ message: 'Téléchargement impossible pour le moment. Réessayez.' }, 500) }
 
-  const [compte, demandes, interventions, paiements, versements, messages, avis, fidelite, competences] = results.map((r) => r.data)
-  const body = { genere_le: new Date().toISOString(), email: user.email, compte, demandes, interventions, paiements, versements, messages, avis, fidelite, competences }
+  const [compte, demandes, interventions, paiements, versements, messages, avis, fidelite, competences, devis_recus, devis_envoyes] = results.map((r) => r.data)
+  const body = { genere_le: new Date().toISOString(), email: user.email, compte, demandes, interventions, paiements, versements, messages, avis, fidelite, competences, devis_recus, devis_envoyes }
   return new Response(JSON.stringify(body, null, 2), {
     headers: {
       'Content-Type': 'application/json; charset=utf-8',

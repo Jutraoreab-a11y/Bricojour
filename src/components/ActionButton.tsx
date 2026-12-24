@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 
+/** Réponse de l'API : `state` et `clientSecret` ne servent qu'au paiement d'un devis. */
 export async function missionAction(missionId: string, action: string, extra: Record<string, unknown> = {}) {
   const res = await fetch(`/api/missions/${missionId}/action`, {
     method: 'POST',
@@ -10,7 +11,7 @@ export async function missionAction(missionId: string, action: string, extra: Re
     body: JSON.stringify({ action, ...extra }),
   })
   const data = await res.json().catch(() => ({}))
-  return { ok: res.ok && data.ok !== false, message: data.message as string | undefined }
+  return { ok: res.ok && data.ok !== false, message: data.message as string | undefined, state: data.state as 'paid' | 'action' | 'card' | undefined, clientSecret: data.clientSecret as string | undefined }
 }
 
 export default function ActionButton({ missionId, action, label, busyLabel, className = 'btn-dark', confirmText, onDone }: {

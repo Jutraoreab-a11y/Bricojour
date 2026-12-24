@@ -1,7 +1,7 @@
 import type { MissionStatus } from './types'
 
 export const STATUS_LABEL: Record<MissionStatus, string> = {
-  pending_payment: 'Confirmation du paiement',
+  pending_payment: 'Vérification de la carte',
   searching: 'Recherche d’un intervenant',
   matched: 'Intervenant en route',
   in_progress: 'Intervention en cours',
@@ -19,14 +19,14 @@ export const SLOT_LABEL = {
 } as const
 
 /** Étapes affichées au client, dans l'ordre. */
-export const CLIENT_STEPS = ['Carte bloquée', 'Intervenant trouvé', 'Intervention', 'Versement'] as const
+export const CLIENT_STEPS = ['Demande', 'Intervenant', 'Devis payé', 'Travaux finis', 'Versement'] as const
 
-export function clientStepIndex(status: MissionStatus) {
+export function clientStepIndex(status: MissionStatus, quotePaid: boolean) {
   switch (status) {
     case 'pending_payment': return -1
     case 'searching': return 0
     case 'matched': return 1
-    case 'in_progress': return 2
+    case 'in_progress': return quotePaid ? 2 : 1
     case 'awaiting_validation':
     case 'disputed': return 3
     case 'completed': return 4

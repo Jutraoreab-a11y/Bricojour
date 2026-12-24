@@ -6,12 +6,12 @@ const dev = process.env.NODE_ENV !== 'production'
 
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ''} https://js.stripe.com`,
+  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ''} https://js.stripe.com https://connect-js.stripe.com`,
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob: ${apiOrigin}`,
+  `img-src 'self' data: blob: ${apiOrigin} https://*.stripe.com`,
   "font-src 'self' data:",
   `connect-src 'self' ${apiOrigin} ${apiOrigin.replace(/^http/, 'ws')} https://api.stripe.com https://data.geopf.fr`,
-  'frame-src https://js.stripe.com https://hooks.stripe.com',
+  'frame-src https://js.stripe.com https://hooks.stripe.com https://connect-js.stripe.com',
   "worker-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",

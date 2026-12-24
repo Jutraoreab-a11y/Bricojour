@@ -55,7 +55,8 @@ export default async function Particulier() {
           {[
             ['Décrivez le problème', 'Deux ou trois photos suffisent. Vous voyez le tarif horaire avant de réserver.'],
             ['Un intervenant proche accepte', 'Vous échangez avec lui dans l’app jusqu’à son arrivée.'],
-            ['Tout est OK ? Il est payé', 'Fabrico garde votre paiement. Vous confirmez, ou vous signalez un problème sous 48 h.'],
+            ['Vous acceptez le devis sur place', 'Vous payez Fabrico d’un glissement, avant les travaux.'],
+            ['Votre code débloque son argent', 'À la fin, vous dites si tout va bien. Sinon, l’argent reste gardé.'],
           ].map(([t, d], i) => (
             <li key={t} className="flex gap-4">
               <span className="display grid h-10 w-10 shrink-0 place-items-center rounded-full bg-hiviz text-lg text-night">{i + 1}</span>

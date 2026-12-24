@@ -1,15 +1,18 @@
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getStripe } from '@/lib/stripe'
-import { errorMessage, json, publicOrigin, rateLimited, tooMany } from '@/lib/http'
+import { errorMessage, json, logError, publicOrigin, rateLimited, tooMany } from '@/lib/http'
 import { TERMS_VERSION } from '@/lib/legal'
 
-/** Crée (si besoin) le compte Stripe Connect Express de l'intervenant et renvoie le lien de vérification. */
+/**
+ * Crée (si besoin) le compte de versement de l'intervenant et ouvre sa vérification dans Fabrico
+ * (composant intégré de Stripe). Si Stripe la refuse, un lien vers sa page prend le relais.
+ */
 export async function POST(req: Request) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return json({ message: 'Session expirée.' }, 401)
-  if (rateLimited(`connect:${user.id}`, 5)) return tooMany()
+  if (rateLimited(`connect:${user.id}`, 10)) return tooMany()
 
   const body = (await req.json().catch(() => null)) ?? {}
   if (body.acceptTerms !== true) return json({ message: 'Acceptez les conditions générales pour continuer.' }, 400)
@@ -36,6 +39,13 @@ export async function POST(req: Request) {
       })
       account = a.id
       await admin.from('users').update({ stripe_account_id: account, kyc_status: 'pending' }).eq('id', user.id)
+    }
+
+    try {
+      const session = await stripe.accountSessions.create({ account, components: { account_onboarding: { enabled: true } } })
+      return json({ clientSecret: session.client_secret })
+    } catch (e) {
+      logError('inscription intégrée', e)
     }
 
     const origin = process.env.NEXT_PUBLIC_SITE_URL ?? publicOrigin(req)

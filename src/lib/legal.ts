@@ -97,7 +97,7 @@ export const LEGAL_DOCS: Record<'mentions' | 'conditions' | 'confidentialite', L
           "Main-d’œuvre : 25 € de l’heure, décomptée au quart d’heure, avec un minimum facturé d’une heure par intervention.",
           "Frais de service et de mise en relation : 20 % du montant de la main-d’œuvre, ajoutés au prix payé par le client. Ils rémunèrent la mise en relation et la protection du paiement.",
           "Commission de service Fabrico : 20 % du montant de la main-d’œuvre, retenus sur la somme reversée à l’intervenant.",
-          "Matériel imprévu : le matériel acheté par l’intervenant pendant l’intervention est refacturé au prix exact du ticket, sans frais, sur présentation d’une photo du justificatif.",
+          "Matériel : le matériel nécessaire figure dans le devis ou dans un supplément, au prix coûtant et sans frais. Le client l’accepte avant qu’il soit facturé et peut demander le justificatif.",
           "[[{{regime_tva}}.]]"
         ]
       },
@@ -106,21 +106,22 @@ export const LEGAL_DOCS: Record<'mentions' | 'conditions' | 'confidentialite', L
         "p": [
           "Tout paiement passe par Fabrico, jamais directement entre le client et l’intervenant. L’intervenant charge Fabrico d’encaisser le prix en son nom : le client qui a payé Fabrico a payé l’intervenant.",
           [
-            "Réservation : un montant maximum est bloqué sur la carte du client (durée maximale de la catégorie, frais compris, plus une marge pour le matériel imprévu). Rien n’est débité.",
-            "Fin de l’intervention : le montant réel, dans la limite du montant bloqué, est débité. Le reste est libéré.",
+            "Réservation : 50 € sont bloqués sur la carte du client, sans débit, et la carte est gardée par Stripe pour payer le devis.",
+            "Devis : sur place, l’intervenant indique le temps et le matériel nécessaires. Le client accepte et paie avant le début des travaux ; le montant bloqué y contribue ou est libéré. S’il refuse, rien n’est débité.",
+            "Supplément : tout ajout de temps ou de matériel fait l’objet d’une nouvelle proposition, payée seulement si le client l’accepte.",
             "Protection : l’argent est gardé sur le compte de paiement de Fabrico chez Stripe. L’intervenant ne le reçoit pas encore.",
-            "Versement : l’intervenant est payé, commission déduite, quand le client confirme que tout est OK ou, sans signalement, 48 heures après le débit."
+            "Versement : l’intervenant est payé, commission déduite, quand il saisit le code remis par le client satisfait ou, sans signalement, 48 heures après la fin déclarée des travaux."
           ],
-          "Si aucun intervenant n’accepte la demande dans les 4 heures, si l’intervenant n’a pas démarré dans les 24 heures suivant son acceptation, ou s’il n’a pas clôturé l’intervention dans les 72 heures suivant son démarrage, la demande est annulée et la carte libérée sans frais.",
+          "Si aucun intervenant n’accepte la demande dans les 4 heures, si l’intervenant n’a pas démarré dans les 24 heures suivant son acceptation, ou si aucun devis n’est payé dans les 72 heures suivant son arrivée, la demande est annulée et la carte libérée sans frais. Si une intervention payée n’est pas déclarée terminée dans ces 72 heures, le client est invité à confirmer ou à signaler un problème sous 48 heures.",
           "Le délai d’affichage d’une libération ou d’un remboursement dépend de la banque du client. Fabrico n’a jamais accès au numéro de carte."
         ]
       },
       {
         "h": "6. Confirmation, signalement et remboursement",
         "p": [
-          "En fin de chantier, l’intervenant indique le temps réellement passé et, le cas échéant, le matériel imprévu avec sa photo. Le client reçoit le récapitulatif et dispose de 48 heures à compter du débit pour le vérifier.",
-          "« Tout est OK » vaut acceptation de l’ensemble du récapitulatif, matériel compris, et déclenche le versement à l’intervenant. Sans réponse ni signalement dans les 48 heures, le versement est automatique. Le client est averti dans l’application.",
-          "« Signaler un problème » gèle aussitôt le versement. Le client explique ce qui ne va pas (travail non fait ou mal fait, heures ou matériel inexacts, dégât). Notre équipe entend les deux parties et répond sous {{delai_litige}}.",
+          "L’intervenant déclare la fin des travaux dans l’application. Le client dispose alors de 48 heures pour vérifier le travail et répondre : très bien, assez bon ou insatisfait.",
+          "« Très bien » ou « Assez bon » vaut acceptation du travail et affiche un code à 4 chiffres. Le client le remet à l’intervenant, qui le saisit pour recevoir son versement ; cette réponse compte aussi comme avis. Sans signalement dans les 48 heures, le versement est automatique, même sans code. Le client est averti dans l’application.",
+          "« Insatisfait » gèle aussitôt le versement. Le client explique ce qui ne va pas (travail non fait ou mal fait, heures ou matériel inexacts, dégât). Notre équipe entend les deux parties et répond sous {{delai_litige}}.",
           [
             "Problème non établi : l’intervenant est payé en totalité.",
             "Problème partiel : le client est remboursé d’une partie du total payé et le versement à l’intervenant est réduit dans la même proportion.",
@@ -132,7 +133,7 @@ export const LEGAL_DOCS: Record<'mentions' | 'conditions' | 'confidentialite', L
       {
         "h": "7. Annulation et droit de rétractation",
         "p": [
-          "Vous pouvez annuler gratuitement depuis l’application tant qu’aucun intervenant n’a accepté votre demande : l’empreinte bancaire est aussitôt libérée. Une fois la demande acceptée, contactez-nous à {{email}} pour l’annuler ; Fabrico ne facture pas de frais d’annulation.",
+          "Vous pouvez annuler gratuitement depuis l’application tant que vous n’avez pas payé de devis : le montant bloqué est aussitôt libéré. Après le paiement, contactez-nous à {{email}} pour annuler ; Fabrico ne facture pas de frais d’annulation.",
           "Vous disposez en principe d’un délai de rétractation de 14 jours. En réservant, vous demandez expressément que l’intervention ait lieu le jour même, avant la fin de ce délai.",
           "Une fois l’intervention entièrement réalisée, vous ne pouvez plus exercer ce droit (article L221-28 du Code de la consommation). Si vous vous rétractez pendant l’intervention, seule la partie déjà réalisée est due (article L221-25).",
           "Pour vous rétracter, écrivez à {{email}} avec ce modèle : « Je vous notifie ma rétractation du contrat portant sur l’intervention réservée le [date], au nom de [nom], à l’adresse [adresse]. Date et signature. »"
@@ -151,7 +152,7 @@ export const LEGAL_DOCS: Record<'mentions' | 'conditions' | 'confidentialite', L
           "L’intervenant est libre de se déclarer disponible ou non et d’accepter ou de refuser chaque mission, sans exclusivité ni obligation de volume.",
           "L’intervenant est seul responsable de ses obligations fiscales et sociales : il s’engage, lors de son inscription, à déclarer les revenus perçus via la plateforme conformément à la réglementation en vigueur (informations sur impots.gouv.fr et urssaf.fr). Fabrico ne réalise aucune déclaration pour son compte et ne demande pas de numéro SIRET pour s’inscrire.",
           "Comme la loi l’impose aux plateformes (article 242 bis du Code général des impôts), Fabrico informe l’intervenant de ses obligations, lui adresse chaque année un récapitulatif des sommes perçues et transmet ce récapitulatif à l’administration fiscale.",
-          "Le versement intervient par Stripe selon l’article 5 : main-d’œuvre facturée moins la commission de service Fabrico (20 %), plus la totalité du matériel imprévu. Il peut être réduit ou supprimé après un signalement fondé (article 6).",
+          "Le versement intervient par Stripe selon l’article 5 : main-d’œuvre facturée moins la commission de service Fabrico (20 %), plus la totalité du matériel. Il peut être réduit ou supprimé après un signalement fondé (article 6).",
           "Un compte est suspendu automatiquement si la note moyenne passe sous 4 sur 5, à partir de cinq avis reçus. L’intervenant peut contester cette suspension auprès de {{email}}.",
           "Toute suspension est motivée et communiquée par écrit à l’intervenant. Une personne de l’équipe réexamine la décision sur simple demande. Fabrico prévient les intervenants au moins 15 jours avant une modification de ces conditions."
         ]

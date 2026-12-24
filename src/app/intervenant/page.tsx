@@ -31,9 +31,9 @@ export default function Intervenant() {
         <h2 className="text-xl font-bold">Pour commencer</h2>
         <ol className="mt-4 space-y-5">
           {[
-            ['Vérifiez votre identité', 'Pièce d’identité et IBAN, en quelques minutes, via notre partenaire de paiement.'],
+            ['Vérifiez votre identité', 'Pièce d’identité et IBAN, en quelques minutes, sans quitter Fabrico.'],
             ['Montrez votre travail', 'Deux photos de réalisations par type de travaux pour débloquer les missions.'],
-            ['Recevez les alertes', 'Les missions proches arrivent sur votre téléphone. Le premier qui accepte l’obtient.'],
+            ['Recevez les alertes', 'Vous choisissez votre zone, jusqu’à 100 km. Le premier qui accepte obtient la mission.'],
           ].map(([t, d], i) => (
             <li key={t} className="flex gap-4">
               <span className="display grid h-10 w-10 shrink-0 place-items-center rounded-full bg-hiviz text-night text-lg">{i + 1}</span>

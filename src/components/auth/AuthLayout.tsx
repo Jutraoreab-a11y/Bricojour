@@ -2,7 +2,7 @@ import Page from '@/components/Page'
 
 const FACTS = [
   ['Un tarif clair', '25 € de l’heure de main-d’œuvre, frais affichés avant de payer.'],
-  ['Argent protégé', 'Fabrico garde le paiement jusqu’à ce que vous confirmiez que tout est OK.'],
+  ['Argent protégé', 'Fabrico garde le paiement jusqu’à la fin des travaux.'],
   ['Tout au même endroit', 'Demandes, messages et paiements, sur téléphone comme sur ordinateur.'],
 ]
 

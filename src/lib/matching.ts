@@ -8,9 +8,9 @@ const MAX_WORKERS_PER_WAVE = 20
 /**
  * Diffuse une mission aux intervenants éligibles (catégorie débloquée,
  * disponibles, dans leur rayon). Idempotent : un intervenant déjà notifié
- * ne l'est pas deux fois. Renvoie le nombre de nouveaux intervenants alertés.
+ * ne l'est pas deux fois. `quietFor` : intervenant qui regarde déjà la liste. Renvoie le nombre de nouveaux intervenants alertés.
  */
-export async function dispatchMission(missionId: string) {
+export async function dispatchMission(missionId: string, quietFor?: string) {
   const admin = createAdminClient()
   const { data: workers, error } = await admin.rpc('eligible_workers', { p_mission_id: missionId })
   if (error || !workers?.length) return 0
@@ -27,7 +27,7 @@ export async function dispatchMission(missionId: string) {
 
   const { data: m } = await admin
     .from('missions')
-    .select('title, hourly_rate_cents, estimated_hours, categories(name)')
+    .select('title, hourly_rate_cents, estimated_hours, is_test, categories(name)')
     .eq('id', missionId)
     .single()
 
@@ -35,10 +35,10 @@ export async function dispatchMission(missionId: string) {
   const net = m ? split(m.hourly_rate_cents, Number(m.estimated_hours)).net : 0
 
   await sendPush(
-    inserted.map((r) => r.worker_id),
+    inserted.map((r) => r.worker_id).filter((w) => w !== quietFor),
     {
-      title: `${category} : ${m?.title ?? 'nouvelle demande'}`,
-      body: `Environ ${formatEuros(net)} pour vous. Premier qui accepte, premier servi.`,
+      title: `${m?.is_test ? 'TEST, ' : ''}${category} : ${m?.title ?? 'nouvelle demande'}`,
+      body: m?.is_test ? 'Mission d’essai : aucun argent réel.' : `Environ ${formatEuros(net)} pour vous. Premier qui accepte, premier servi.`,
       url: '/handyman/dashboard',
     },
   )

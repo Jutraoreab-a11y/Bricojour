@@ -17,14 +17,14 @@ export async function GET() {
     .order('created_at')
 
   const header = [
-    'date', 'mission', 'client', 'intervenant', 'statut',
+    'date', 'test', 'mission', 'client', 'intervenant', 'statut',
     'gross_amount', 'platform_fee_client', 'discount_amount', 'platform_fee_provider',
     'net_provider_payout', 'materials_reimbursement', 'rembourse_client', 'verse_intervenant', 'commission_finale',
     'accord_versement', 'stripe_charge', 'stripe_transfer', 'stripe_remboursement',
   ]
   const name = (x: unknown) => (x as { full_name?: string } | null)?.full_name ?? ''
   const rows = (data ?? []).map((t) => [
-    t.created_at, t.mission_id, name(t.client), name(t.provider), t.status,
+    t.created_at, t.is_test ? 'oui' : 'non', t.mission_id, name(t.client), name(t.provider), t.status,
     eur(t.gross_amount), eur(t.platform_fee_client), eur(t.discount_amount ?? 0), eur(t.platform_fee_provider),
     eur(t.net_provider_payout), eur(t.materials_reimbursement), eur(t.refund_amount), eur(t.payout_amount ?? t.net_provider_payout),
     eur(t.gross_amount - t.refund_amount - (t.payout_amount ?? t.net_provider_payout)),

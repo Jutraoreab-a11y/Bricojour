@@ -3,7 +3,9 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import PayoutOnboarding from '@/components/PayoutOnboarding'
 import PhotoPicker from '@/components/PhotoPicker'
+import ZoneEditor from '@/components/ZoneEditor'
 import { createClient } from '@/lib/supabase/client'
 
 const KYC_TEXT: Record<string, string> = {
@@ -18,10 +20,11 @@ const REQUEST_TEXT: Record<string, string> = {
   rejected: 'Refusée : ajoutez des photos plus parlantes',
 }
 
-export default function Onboarding({ userId, kycStatus, radiusKm, categories, requests, portfolio }: {
+export default function Onboarding({ userId, kycStatus, radiusKm, address, categories, requests, portfolio }: {
   userId: string
   kycStatus: string
   radiusKm: number
+  address: string | null
   categories: { id: number; name: string; description: string | null }[]
   requests: { category_id: number; status: string }[]
   portfolio: { id: string; category_id: number; photo_path: string }[]
@@ -29,7 +32,7 @@ export default function Onboarding({ userId, kycStatus, radiusKm, categories, re
   const router = useRouter()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [radius, setRadius] = useState(radiusKm)
+  const [secret, setSecret] = useState<string | null>(null)
   const [accepted, setAccepted] = useState(false)
   const [declares, setDeclares] = useState(false)
 
@@ -37,10 +40,15 @@ export default function Onboarding({ userId, kycStatus, radiusKm, categories, re
     if (!accepted) { setError('Cochez la case pour accepter les conditions générales.'); return }
     if (!declares) { setError('Cochez la case d’engagement à déclarer vos revenus.'); return }
     setBusy(true); setError('')
+    const data = await openAccount()
+    if (data.clientSecret) { setSecret(data.clientSecret); setBusy(false); return }
+    if (data.url) { window.location.href = data.url; return }
+    setBusy(false); setError(data.message ?? 'Vérification indisponible. Réessayez.')
+  }
+
+  async function openAccount(): Promise<{ clientSecret?: string; url?: string; message?: string }> {
     const res = await fetch('/api/stripe/connect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ acceptTerms: true, acceptIncomeDeclaration: true }) })
-    const data = await res.json().catch(() => ({}))
-    if (!res.ok || !data.url) { setBusy(false); setError(data.message ?? 'Vérification indisponible. Réessayez.'); return }
-    window.location.href = data.url
+    return res.json().catch(() => ({}))
   }
 
   async function addPhoto(categoryId: number, path: string) {
@@ -63,11 +71,6 @@ export default function Onboarding({ userId, kycStatus, radiusKm, categories, re
     router.refresh()
   }
 
-  async function saveRadius(km: number) {
-    setRadius(km)
-    await createClient().from('users').update({ service_radius_km: km }).eq('id', userId)
-  }
-
   return (
     <div>
       <h1 className="display text-4xl lg:text-5xl">Mon profil intervenant</h1>
@@ -81,24 +84,29 @@ export default function Onboarding({ userId, kycStatus, radiusKm, categories, re
             <span className={`chip ${kycStatus === 'verified' ? 'bg-ok/10 text-ok' : 'bg-concrete'}`}>{KYC_TEXT[kycStatus]}</span>
           </div>
           <p className="mt-2 text-sm text-mute">
-            Pièce d’identité et IBAN, vérifiés par notre partenaire de paiement Stripe. Vos gains y sont versés après chaque mission confirmée par le client, ou au bout de 48 h sans signalement.
+            Pièce d’identité et IBAN, vérifiés par notre partenaire de paiement Stripe. Vous remplissez tout ici. Stripe peut ouvrir une petite fenêtre pour confirmer votre téléphone.
           </p>
-          {kycStatus !== 'verified' && (
+          {kycStatus !== 'verified' && !secret && (
             <label className="mt-4 flex items-start gap-3 text-sm">
               <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-hiviz" checked={accepted} onChange={(e) => { setAccepted(e.target.checked); setError('') }} />
               <span>J’accepte les <Link href="/terms" target="_blank" className="font-semibold underline">conditions générales</Link>, notamment l’article 9 sur les intervenants.</span>
             </label>
           )}
-          {kycStatus !== 'verified' && (
+          {kycStatus !== 'verified' && !secret && (
             <label className="mt-3 flex items-start gap-3 text-sm">
               <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-hiviz" checked={declares} onChange={(e) => { setDeclares(e.target.checked); setError('') }} />
               <span>J’accepte de déclarer mes revenus perçus via la plateforme conformément à la réglementation en vigueur.</span>
             </label>
           )}
-          {kycStatus !== 'verified' && (
+          {kycStatus !== 'verified' && !secret && (
             <button className="btn-dark mt-4" disabled={busy} onClick={startKyc}>
-              {busy ? 'Redirection…' : kycStatus === 'not_started' ? 'Vérifier mon identité' : 'Reprendre la vérification'}
+              {busy ? 'Ouverture…' : kycStatus === 'not_started' ? 'Vérifier mon identité' : 'Reprendre la vérification'}
             </button>
+          )}
+          {secret && kycStatus !== 'verified' && (
+            <PayoutOnboarding firstSecret={secret}
+              fetchSecret={async () => (await openAccount()).clientSecret ?? ''}
+              onExit={() => { setSecret(null); router.refresh() }} />
           )}
         </li>
 
@@ -136,10 +144,8 @@ export default function Onboarding({ userId, kycStatus, radiusKm, categories, re
 
         <li className="sheet">
           <h2 className="font-bold">3. Votre zone</h2>
-          <label htmlFor="radius" className="mt-2 block text-sm text-mute">Distance maximale depuis votre point de départ : <strong className="text-ink">{radius} km</strong></label>
-          <input id="radius" type="range" min={2} max={30} step={1} value={radius} className="mt-1 h-11 w-full accent-hiviz"
-            onChange={(e) => setRadius(Number(e.target.value))} onPointerUp={() => saveRadius(radius)} onKeyUp={() => saveRadius(radius)} />
-          <p className="mt-2 text-sm text-mute">Le point de départ s’enregistre depuis votre tableau de bord.</p>
+          <p className="mb-3 mt-2 text-sm text-mute">Vous voyez les demandes autour de ce point, dans le rayon que vous choisissez.</p>
+          <ZoneEditor address={address} radiusKm={radiusKm} />
         </li>
       </ol>
 

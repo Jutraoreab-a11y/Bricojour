@@ -54,6 +54,9 @@ export type Mission = {
   finished_at: string | null
   validated_at: string | null
   dispute_reason: string | null
+  is_test: boolean
+  confirmed_at: string | null
+  satisfaction: 'tres_bien' | 'assez_bon' | 'insatisfait' | null
   categories?: { name: string; max_hours: number } | null
 }
 
@@ -70,18 +73,25 @@ export type Expense = {
   mission_id: string
   label: string
   amount_cents: number
-  photo_path: string
+  quote_id: string | null
+  photo_path: string | null
   status: 'pending' | 'approved' | 'rejected'
 }
 
-/** Montants côté client, lus via mission_client_amounts() (jamais exposés à l'intervenant). */
-export type ClientAmounts = {
-  labor_cents: number
-  client_fee_cents: number
-  materials_cents: number
-  discount_cents: number
-  client_total_cents: number
+type QuoteBase = {
+  id: string
+  kind: 'initial' | 'extra'
+  status: 'sent' | 'paid' | 'refused' | 'replaced'
+  hours: number
+  note: string | null
+  labor_amount: number
+  materials_amount: number
+  created_at: string
 }
+/** Devis vu par le client (vue client_quotes) : jamais la commission de l'intervenant. */
+export type ClientQuote = QuoteBase & { platform_fee_client: number; discount_amount: number; gross_amount: number }
+/** Devis vu par l'intervenant (vue provider_quotes) : jamais les frais du client. */
+export type ProviderQuote = QuoteBase & { platform_fee_provider: number; net_amount: number }
 
 /** Suivi de l'argent côté client (vue client_transactions). */
 export type ClientPayment = {
@@ -101,6 +111,7 @@ export type ProviderPayment = {
   captured_at: string | null
   released_at: string | null
   transferred_at: string | null
+  is_test: boolean
 }
 
 export type ChatMessage = {

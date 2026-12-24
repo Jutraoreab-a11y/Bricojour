@@ -24,26 +24,26 @@ const SERVICES = [
 const STEPS = [
   { title: 'Décrivez le problème', text: 'Quelques mots, une photo si vous voulez, votre adresse. Le prix estimé s’affiche avant de payer.' },
   { title: 'Un intervenant proche accepte', text: 'Vous échangez avec lui dans l’application jusqu’à son arrivée.' },
-  { title: 'Tout est OK, il est payé', text: 'Fabrico garde votre paiement. L’intervenant le reçoit quand vous confirmez, ou après 48 h sans signalement.' },
+  { title: 'Vous validez le devis, puis le travail', text: 'Vous payez Fabrico sur place, avant les travaux. À la fin, votre code débloque l’argent de l’intervenant.' },
 ]
 
 const CLIENT_BENEFITS = [
-  { title: 'Votre argent est protégé', text: 'Vous payez Fabrico, jamais l’intervenant. L’argent est gardé jusqu’à votre confirmation.', Icon: ShieldIcon },
-  { title: 'Pas de devis à attendre', text: 'Un tarif horaire fixe, le même pour tous les travaux.', Icon: TagIcon },
+  { title: 'Votre argent est protégé', text: 'Vous payez Fabrico, jamais l’intervenant. L’argent est gardé jusqu’à la fin des travaux.', Icon: ShieldIcon },
+  { title: 'Un devis sur place, sans surprise', text: 'Un tarif horaire fixe. Rien n’est ajouté sans votre accord.', Icon: TagIcon },
   { title: 'Des points à chaque intervention', text: '1 € payé = 1 point. Dès 100 points, −10 % sur la suivante.', Icon: GiftIcon },
 ]
 
 const PRO_BENEFITS = [
-  { title: 'Paiement sécurisé', text: `${(RATE * 0.8) / 100} € net par heure, commission déduite. L’argent est encaissé par Fabrico avant de vous être versé.`, Icon: CoinsIcon },
+  { title: 'Paiement sécurisé', text: `${(RATE * 0.8) / 100} € net par heure, commission déduite. Le client paie avant que vous commenciez.`, Icon: CoinsIcon },
   { title: 'Libre de vos horaires', text: 'Vous passez disponible quand vous voulez et choisissez vos missions.', Icon: SlidersIcon },
   { title: 'Un décompte clair', text: 'Chaque heure, la commission et le matériel sont détaillés.', Icon: ReceiptIcon },
 ]
 
 const FAQ = [
-  { q: 'Quand ma carte est-elle débitée ?', a: 'À la fin de l’intervention, du montant réel. À la réservation, un montant maximum est seulement bloqué.' },
-  { q: 'Et si personne n’accepte ma demande ?', a: 'Sans réponse au bout de 4 heures, la demande est annulée et le montant bloqué est libéré.' },
-  { q: 'Et si le travail ne me convient pas ?', a: 'Signalez un problème dans les 48 h : l’argent reste gardé par Fabrico, et notre équipe peut vous rembourser en tout ou en partie.' },
-  { q: 'Quand l’intervenant est-il payé ?', a: 'Dès que vous confirmez que tout est OK. Sans réponse ni signalement de votre part, le versement part automatiquement au bout de 48 h.' },
+  { q: 'Quand ma carte est-elle débitée ?', a: 'Sur place, quand vous acceptez le devis. À la réservation, 50 € sont seulement bloqués, sans débit.' },
+  { q: 'Et si personne n’accepte ma demande ?', a: 'Sans réponse au bout de 4 heures, la demande est annulée et les 50 € bloqués sont libérés.' },
+  { q: 'Et si le travail ne me convient pas ?', a: 'Répondez « Insatisfait » dans les 48 h : l’argent reste gardé par Fabrico, et notre équipe peut vous rembourser en tout ou en partie.' },
+  { q: 'Quand l’intervenant est-il payé ?', a: 'Quand il saisit le code que vous lui donnez à la fin. Sans réponse de votre part, le versement part automatiquement au bout de 48 h.' },
   { q: 'Quels travaux ne sont pas proposés ?', a: 'Le gros œuvre, le gaz, le tableau électrique et les travaux en hauteur.' },
 ]
 

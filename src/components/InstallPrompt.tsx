@@ -11,8 +11,8 @@ const DISMISS_KEY = 'install-prompt-dismissed'
 
 export default function InstallPrompt() {
   const path = usePathname()
-  // Jamais par-dessus la page d'accueil, l'inscription ou une réservation en cours.
-  const allowed = ['/client', '/handyman', '/missions', '/pro', '/compte'].some((p) => path.startsWith(p))
+  // Seulement sur les tableaux de bord : jamais par-dessus un devis, un code ou l'inscription.
+  const allowed = ['/client/dashboard', '/handyman/dashboard', '/pro', '/compte'].includes(path)
   const [open, setOpen] = useState(false)
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null)
   const [isIos, setIsIos] = useState(false)

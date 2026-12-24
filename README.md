@@ -47,8 +47,8 @@ Aucune mention d'assurance n'est affichée tant que `INSURANCE_INSURER`, `INSURA
 
 ## Parcours
 
-- **Client** : réservation en 4 étapes (catégorie, photos, adresse BAN, empreinte bancaire) → suivi en temps réel → chat → validation par glissement des heures réelles et du supplément matériel → avis.
-- **Intervenant** : inscription par lien e-mail → KYC Stripe Express → 2 photos de réalisations par catégorie → validation admin → disponibilité + point de départ → alertes push → acceptation atomique (premier arrivé) → clôture (heures au quart d’heure + ticket matériel).
+- **Client** : réservation en 4 étapes (catégorie, photos, adresse BAN, empreinte bancaire) → suivi en temps réel → chat → devis payé par glissement → avis et code de fin.
+- **Intervenant** : inscription par lien e-mail → KYC Stripe Express → 2 photos de réalisations par catégorie → validation admin → disponibilité + point de départ → alertes push → acceptation atomique (premier arrivé) → devis → travaux → code du client.
 - **Admin** (`/admin`) : déblocage des compétences, litiges, suivi et export CSV des transactions.
 
 ## Argent
@@ -56,14 +56,15 @@ Aucune mention d'assurance n'est affichée tant que `INSURANCE_INSURER`, `INSURA
 - Client : main-d’œuvre (25 €/h, 1 h minimum facturée) + 20 % + matériel accepté au prix coûtant.
 - Intervenant : main-d’œuvre − 20 % + 100 % du matériel accepté.
 - Libellés : côté client « Frais de service et de mise en relation (20 %) », côté intervenant « Commission de service Fabrico (20 %) ».
-- L’intervenant ne peut jamais lire les frais client, ni à l’écran ni par l’API : ils ne sont plus dans la table `missions` et passent par `mission_client_amounts()` (client et admin uniquement).
+- L’intervenant ne peut jamais lire les frais client, ni à l’écran ni par l’API : ils ne sont plus dans la table `missions` et passent par la vue `client_quotes` (client uniquement).
 - Table `transactions` (une ligne par mission validée) : `gross_amount`, `platform_fee_client`, `platform_fee_provider`, `net_provider_payout`, `materials_reimbursement`, `platform_margin`. Le client lit la vue `client_transactions`, l’intervenant la vue `provider_transactions`, chacune sans les frais de l’autre.
 - Exemple 2 h : le client paie 60 €, l’intervenant reçoit 40 €, la plateforme garde 20 € (avant frais Stripe).
 - Confidentialité : un intervenant alerté voit seulement « code postal + ville » (fonction `my_offers()`) ; l’adresse exacte n’apparaît qu’après acceptation.
 
-- Empreinte bancaire à la réservation : (tarif × durée max de la catégorie) + 20 % de frais + 50 € de matériel imprévu (`MATERIAL_MAX_CENTS`).
-- Matériel imprévu : jusqu’à 10 lignes par mission (libellé, montant, photo obligatoire), table `expenses_materials`. Le client ne peut pas refuser une ligne : valider accepte tout le matériel, remboursé à 100 % à l’intervenant. En cas de désaccord, il signale un problème (litige).
-- Stripe Connect, modèle marketplace « charges et transferts séparés » : à la validation, capture de `gross_amount` sur le compte plateforme, puis transfert de `net_provider_payout` vers le compte Connect de l’intervenant. La marge (frais client + commission) reste sur le compte plateforme ; les frais Stripe sont pris dessus. Ce modèle est obligatoire ici car l’intervenant n’est pas connu quand la carte est bloquée.
+- Réservation : 50 € bloqués sur la carte (`HOLD_CENTS`), sans débit. Le premier devis est pris dessus s’il suffit, sinon un nouveau paiement le remplace.
+- Devis (`mission_quotes`) : envoyé sur place, payé avant les travaux ; un supplément est un nouveau devis. Fin : avis du client → code à 4 chiffres → saisi par l’intervenant → versement. Secours automatique 48 h.
+- Code de test (`TEST_PROMO_CODE`) : tout le parcours sans Stripe, ni avis, ni points. Vider la variable le désactive.
+- Stripe Connect, modèle marketplace « charges et transferts séparés » : le devis est encaissé sur le compte plateforme, puis, après le code, transfert de `net_provider_payout` vers le compte Connect de l’intervenant. La marge (frais client + commission) reste sur le compte plateforme ; les frais Stripe sont pris dessus. Ce modèle est obligatoire ici car l’intervenant n’est pas connu quand la carte est bloquée.
 - Le calcul du split est fait en base (colonnes générées) : une seule source de vérité.
 
 ## Automatismes

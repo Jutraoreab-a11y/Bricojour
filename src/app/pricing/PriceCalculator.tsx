@@ -40,7 +40,7 @@ export default function PriceCalculator({ rate }: { rate: number }) {
             {materials > 0 && <Row dt="Matériel, au prix du ticket" dd={formatEuros(s.materials)} />}
             <Row strong dt="Vous payez" dd={formatEuros(s.gross)} />
           </dl>
-          <p className="mt-4 text-xs text-mute">Votre carte est seulement bloquée à la réservation. Le montant réel est débité à la fin de l’intervention et gardé jusqu’à votre confirmation. Avec 100 points de fidélité : − {formatEuros(loyaltyDiscount(s.labor, s.feeClient))}.</p>
+          <p className="mt-4 text-xs text-mute">À la réservation, 50 € sont bloqués sans débit. Vous payez le devis sur place, avant les travaux, et Fabrico garde l’argent jusqu’à la fin. Avec 100 points de fidélité : − {formatEuros(loyaltyDiscount(s.labor, s.feeClient))}.</p>
         </div>
         <div className="sheet flex flex-col lg:p-7">
           <h3 className="text-lg font-bold">Vous êtes intervenant</h3>

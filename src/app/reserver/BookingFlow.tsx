@@ -2,21 +2,20 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { loadStripe } from '@stripe/stripe-js'
+import { useRouter } from 'next/navigation'
 import { Elements, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js'
 import AddressInput, { type Address } from '@/components/AddressInput'
 import PhotoPicker from '@/components/PhotoPicker'
-import { CLIENT_FEE_LABEL, LOYALTY } from '@/lib/config'
+import { CLIENT_FEE_LABEL, HOLD_CENTS, LOYALTY } from '@/lib/config'
 import { clientPrice, formatEuros, formatHours, loyaltyDiscount } from '@/lib/money'
 import { SLOT_LABEL } from '@/lib/status'
+import { stripeAppearance, stripePromise } from '@/lib/stripe-client'
 import type { Category } from '@/lib/types'
 
-const STRIPE_KEY = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
-const stripePromise = STRIPE_KEY ? loadStripe(STRIPE_KEY) : null
 type Slot = keyof typeof SLOT_LABEL
 const DRAFT_KEY = 'fabrico-booking-draft'
 type Draft = { categoryId: number; title: string; description: string; hours: number; slot: Slot; address: Address }
-const STEPS = ['Type de travaux', 'Le problème', 'Adresse', 'Paiement']
+const STEPS = ['Type de travaux', 'Le problème', 'Adresse', 'Votre carte']
 
 /** Demandes courantes, pour ne pas partir d'une page blanche. */
 const IDEAS: Record<string, string[]> = {
@@ -50,6 +49,9 @@ export default function BookingFlow({ categories, initialSlug, initialHours, res
   const [slot, setSlot] = useState<Slot>('asap')
   const [address, setAddress] = useState<Address | null>(null)
   const [payment, setPayment] = useState<{ missionId: string; clientSecret: string; amount: number } | null>(null)
+  const router = useRouter()
+  const [promo, setPromo] = useState('')
+  const [promoOpen, setPromoOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   // Un créneau déjà passé n'est plus proposé (heure de Paris).
@@ -94,7 +96,7 @@ export default function BookingFlow({ categories, initialSlug, initialHours, res
       body: JSON.stringify({
         categoryId: category.id, title, description, photoPaths: photos,
         estimatedHours: hours, slot: chosenSlot, address: address.label, lat: address.lat, lng: address.lng, acceptTerms: accepted,
-        useLoyalty: canUseLoyalty && useLoyalty,
+        useLoyalty: canUseLoyalty && useLoyalty, promoCode: promo.trim(),
       }),
     })
     const data = await res.json().catch(() => ({}))
@@ -108,6 +110,7 @@ export default function BookingFlow({ categories, initialSlug, initialHours, res
       return
     }
     if (!res.ok) { setError(data.message ?? 'La demande n’a pas pu être créée. Réessayez.'); return }
+    if (data.test) { router.push(`/missions/${data.missionId}`); return }
     setPayment(data)
   }
 
@@ -162,7 +165,7 @@ export default function BookingFlow({ categories, initialSlug, initialHours, res
           <select id="hours" className="field" value={hours} onChange={(e) => setHours(Number(e.target.value))}>
             {hourOptions.map((h) => <option key={h} value={h}>{formatHours(h)} : environ {formatEuros(clientPrice(category.hourly_rate_cents, h).total)}</option>)}
           </select>
-          <p className="mt-1 text-xs text-mute">Estimation frais de service et de mise en relation inclus. Seules les heures réellement effectuées vous seront facturées, avec un minimum de {formatHours(Number(category.min_billed_hours))}.</p>
+          <p className="mt-1 text-xs text-mute">Estimation frais de service et de mise en relation inclus. Le devis est fixé sur place, avant les travaux, avec un minimum de {formatHours(Number(category.min_billed_hours))}.</p>
 
           <p className="label mt-5">Quand, aujourd’hui ?</p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -208,10 +211,12 @@ export default function BookingFlow({ categories, initialSlug, initialHours, res
           </dl>
 
           <div className="mt-4 rounded-[16px] bg-raised p-4 text-sm">
-            <p className="font-semibold">Votre carte n’est pas débitée maintenant.</p>
-            <p className="mt-1 text-mute">
-              Nous bloquons un montant maximum le temps de l’intervention. À la fin, seul le montant réel est débité. Fabrico garde l’argent et ne paie l’intervenant qu’après votre confirmation, ou 48 h sans signalement.
-            </p>
+            <p className="font-semibold">Vous ne payez rien maintenant.</p>
+            <ol className="mt-2 list-decimal space-y-1 pl-5 text-mute">
+              <li>{formatEuros(HOLD_CENTS)} sont bloqués sur votre carte, sans être débités. Il faut donc les avoir sur le compte.</li>
+              <li>Sur place, l’intervenant vous envoie son devis. Vous payez d’un glissement si vous êtes d’accord.</li>
+              <li>Fabrico garde l’argent. À la fin, votre code le débloque.</li>
+            </ol>
             {insured && <p className="mt-3 flex items-start gap-2 font-semibold text-ok">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="mt-0.5 shrink-0" aria-hidden><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z" /><path d="M8.5 12l2.5 2.5 4.5-5" /></svg>
               Intervention couverte par notre assurance responsabilité civile professionnelle.
@@ -242,11 +247,17 @@ export default function BookingFlow({ categories, initialSlug, initialHours, res
                   J’accepte les <Link href="/terms" target="_blank" className="font-semibold underline">conditions générales</Link> et je demande que l’intervention ait lieu aujourd’hui, avant la fin du délai de rétractation. Je perds ce droit une fois l’intervention entièrement réalisée.
                 </span>
               </label>
-              {error && <p className="error">{error}</p>}
+              {promoOpen ? (
+                <div className="mt-4">
+                  <label htmlFor="promo" className="label">Code promo</label>
+                  <input id="promo" className="field uppercase" autoComplete="off" autoCapitalize="characters" maxLength={40} value={promo} onChange={(e) => { setPromo(e.target.value); setError('') }} />
+                </div>
+              ) : <button type="button" className="mt-2 min-h-11 text-sm font-semibold text-plaster" onClick={() => setPromoOpen(true)}>J’ai un code promo</button>}
+              {error && <p className="error" role="alert">{error}</p>}
               {needsLogin && (
                 <div className="mt-4 rounded-[14px] bg-raised p-4 text-ink">
                   <p className="font-semibold">Dernière étape : identifiez-vous</p>
-                  <p className="mt-1 text-sm text-mute">Votre demande est gardée. Après connexion, vous revenez directement au paiement.</p>
+                  <p className="mt-1 text-sm text-mute">Votre demande est gardée. Après connexion, vous revenez directement ici.</p>
                   <div className="mt-3 grid grid-cols-2 gap-2">
                     <Link href={`/auth/signup?next=${encodeURIComponent('/reserver?reprise=1')}`} className="btn-small bg-hiviz text-night">Créer un compte</Link>
                     <Link href={`/auth/login?next=${encodeURIComponent('/reserver?reprise=1')}`} className="btn-small border-2 border-line">Se connecter</Link>
@@ -255,16 +266,16 @@ export default function BookingFlow({ categories, initialSlug, initialHours, res
               )}
               <div className="mt-6 grid grid-cols-[auto_1fr] gap-2">
                 <button className="btn-ghost px-6" onClick={() => setStep(2)}>Retour</button>
-                <button className="btn-primary" disabled={busy} onClick={createMission}>{busy ? 'Préparation…' : 'Passer au paiement'}</button>
+                <button className="btn-primary" disabled={busy} onClick={createMission}>{busy ? 'Préparation…' : promo.trim() ? 'Lancer la demande' : 'Enregistrer ma carte'}</button>
               </div>
             </>
           ) : (
             <div className="mt-6">
-              <p className="mb-3 text-sm">Montant bloqué au maximum : <strong>{formatEuros(payment.amount)}</strong></p>
+              <p className="mb-3 text-sm">Bloqué, non débité : <strong>{formatEuros(payment.amount)}</strong>. Votre banque peut vous demander de valider sur votre téléphone.</p>
               <Elements stripe={stripePromise} options={{
                 clientSecret: payment.clientSecret,
                 locale: 'fr',
-                appearance: { theme: 'night', variables: { colorPrimary: '#F5C400', colorBackground: '#1A232D', colorText: '#F1F4F2', colorDanger: '#FF8F85', borderRadius: '16px', fontFamily: 'system-ui, sans-serif' } },
+                appearance: stripeAppearance,
               }}>
                 <PaymentForm missionId={payment.missionId} />
               </Elements>
@@ -291,7 +302,7 @@ export default function BookingFlow({ categories, initialSlug, initialHours, res
               </div>
             </>
           )}
-          <p className="mt-5 border-t border-line pt-4 text-sm text-mute">Débit à la fin de l’intervention. L’argent est gardé jusqu’à votre confirmation.</p>
+          <p className="mt-5 border-t border-line pt-4 text-sm text-mute">Vous payez sur place, après avoir accepté le devis. L’argent est gardé jusqu’à la fin des travaux.</p>
         </div>
       </aside>
     </div>
@@ -319,7 +330,7 @@ function PaymentForm({ missionId }: { missionId: string }) {
     <form onSubmit={pay}>
       <PaymentElement />
       {error && <p className="error">{error}</p>}
-      <button className="btn-primary mt-5" disabled={!stripe || busy}>{busy ? 'Vérification…' : 'Bloquer le paiement et lancer la recherche'}</button>
+      <button className="btn-primary mt-5" disabled={!stripe || busy}>{busy ? 'Vérification…' : 'Valider ma carte et lancer la recherche'}</button>
     </form>
   )
 }

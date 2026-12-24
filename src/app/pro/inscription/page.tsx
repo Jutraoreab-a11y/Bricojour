@@ -32,6 +32,7 @@ export default async function Inscription() {
         userId={user!.id}
         kycStatus={me.kyc_status}
         radiusKm={me.service_radius_km}
+        address={me.base_location ? me.base_address ?? 'Position enregistrée' : null}
         categories={(categories ?? []) as Category[]}
         requests={(requests ?? []) as { category_id: number; status: string }[]}
         portfolio={(portfolio ?? []) as { id: string; category_id: number; photo_path: string }[]}

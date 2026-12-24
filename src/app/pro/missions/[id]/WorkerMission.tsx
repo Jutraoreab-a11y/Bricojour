@@ -4,55 +4,32 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import ActionButton, { missionAction } from '@/components/ActionButton'
-import PhotoPicker from '@/components/PhotoPicker'
 import ReviewForm from '@/components/ReviewForm'
 import SignedImage from '@/components/SignedImage'
 import OnPlatformNotice from '@/components/OnPlatformNotice'
 import StatusChip from '@/components/StatusChip'
-import WorkerBreakdown from '@/components/WorkerBreakdown'
-import { MAX_EXPENSES, PROTECTION_HOURS } from '@/lib/config'
+import TestBadge from '@/components/TestBadge'
+import { PROTECTION_HOURS, PROVIDER_FEE_LABEL } from '@/lib/config'
 import { formatEuros, formatHours } from '@/lib/money'
 import { SLOT_LABEL } from '@/lib/status'
-import type { Expense, Mission, ProviderPayment } from '@/lib/types'
+import type { Expense, Mission, ProviderPayment, ProviderQuote } from '@/lib/types'
+import QuoteEditor from './QuoteEditor'
 
-type Draft = { key: string; label: string; euros: string; photo: string | null }
+const MAX_TOTAL_HOURS = 8 // aligné avec send_quote en base
 
-const toCents = (euros: string) => Math.round((parseFloat(euros.replace(',', '.')) || 0) * 100)
-const newDraft = (): Draft => ({ key: crypto.randomUUID(), label: '', euros: '', photo: null })
-
-export default function WorkerMission({ mission: m, clientName, chatOpen, hasReviewed, expenses, payment, userId }: {
-  mission: Mission; clientName: string; chatOpen: boolean; hasReviewed: boolean; expenses: Expense[]; payment: ProviderPayment | null; userId: string
+export default function WorkerMission({ mission: m, clientName, chatOpen, hasReviewed, expenses, quotes, payment, userId }: {
+  mission: Mission; clientName: string; chatOpen: boolean; hasReviewed: boolean; expenses: Expense[]
+  quotes: ProviderQuote[]; payment: ProviderPayment | null; userId: string
 }) {
-  const router = useRouter()
+  const [editing, setEditing] = useState(false)
   const maxHours = Number(m.categories?.max_hours ?? 4)
-  const [hours, setHours] = useState(Math.min(Number(m.estimated_hours), maxHours))
-  const [drafts, setDrafts] = useState<Draft[]>([])
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-
   const minHours = Number(m.min_billed_hours ?? 1)
-  const step = (d: number) => setHours((h) => Math.min(maxHours, Math.max(0.25, Math.round((h + d) * 4) / 4)))
-  const update = (key: string, patch: Partial<Draft>) => {
-    setError('')
-    setDrafts((ds) => ds.map((d) => (d.key === key ? { ...d, ...patch } : d)))
-  }
-
-  async function submit() {
-    for (const [i, d] of drafts.entries()) {
-      const n = `Matériel ${i + 1}`
-      if (d.label.trim().length < 2) return setError(`${n} : indiquez un libellé.`)
-      if (toCents(d.euros) <= 0) return setError(`${n} : indiquez le montant en euros.`)
-      if (!d.photo) return setError(`${n} : la photo du ticket ou du matériel est obligatoire.`)
-    }
-    setBusy(true); setError('')
-    const r = await missionAction(m.id, 'complete', {
-      hours,
-      expenses: drafts.map((d) => ({ label: d.label.trim(), amountCents: toCents(d.euros), photoPath: d.photo })),
-    })
-    setBusy(false)
-    if (!r.ok) { setError(r.message ?? 'Envoi impossible.'); return }
-    router.refresh()
-  }
+  const paid = quotes.filter((q) => q.status === 'paid')
+  const pending = quotes.find((q) => q.status === 'sent')
+  const last = quotes[quotes.length - 1]
+  const paidHours = paid.reduce((s, q) => s + Number(q.hours), 0)
+  const net = paid.reduce((s, q) => s + q.net_amount, 0)
+  const extra = paid.length > 0
 
   return (
     <div>
@@ -64,6 +41,7 @@ export default function WorkerMission({ mission: m, clientName, chatOpen, hasRev
         </div>
         <StatusChip status={m.status} />
       </div>
+      {m.is_test && <TestBadge className="mt-4" />}
 
       <div className="lg:mt-4 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-12">
       <div className="lg:order-2">
@@ -85,114 +63,134 @@ export default function WorkerMission({ mission: m, clientName, chatOpen, hasRev
           </div>
         )}
       </div>
-
-      {['matched', 'in_progress', 'awaiting_validation'].includes(m.status) && (
-        <OnPlatformNotice audience="worker" className="mt-4" />
-      )}
-
+      {['matched', 'in_progress'].includes(m.status) && <OnPlatformNotice audience="worker" className="mt-4 hidden lg:block" />}
       </div>
+
       <div>
       {m.status === 'matched' && (
         <div className="mt-6">
-          <ActionButton missionId={m.id} action="start" label="Je suis sur place : démarrer" className="btn-primary" />
-          <p className="mt-2 text-center text-xs text-mute">Le client est prévenu du démarrage.</p>
+          <ActionButton missionId={m.id} action="start" label="Je suis sur place" className="btn-primary" />
+          <p className="mt-2 text-center text-xs text-mute">Ensuite : vous regardez, vous envoyez le devis, le client paie, vous travaillez.</p>
         </div>
       )}
 
-      {m.status === 'in_progress' && (
+      {m.status === 'in_progress' && pending && (
         <section className="mt-6">
-          <h2 className="text-xl font-bold">Terminer l’intervention</h2>
-
-          <div className="sheet mt-3">
-            <p className="label">Temps réellement passé</p>
-            <div className="flex items-center justify-between gap-3">
-              <button type="button" className="grid h-14 w-14 place-items-center rounded-[14px] bg-concrete text-2xl font-bold" onClick={() => step(-0.25)} aria-label="Moins 15 minutes">−</button>
-              <p className="display text-4xl" aria-live="polite">{formatHours(hours)}</p>
-              <button type="button" className="grid h-14 w-14 place-items-center rounded-[14px] bg-concrete text-2xl font-bold" onClick={() => step(0.25)} aria-label="Plus 15 minutes">+</button>
-            </div>
-            <p className="mt-2 text-center text-xs text-mute">Par quarts d’heure, {formatHours(maxHours)} maximum.</p>
-            {hours < minHours && <p className="mt-1 text-center text-sm font-semibold text-ok">Facturé {formatHours(minHours)} : c’est le minimum par intervention.</p>}
+          <h2 className="text-xl font-bold">{pending.kind === 'initial' ? 'Devis envoyé' : 'Supplément envoyé'}</h2>
+          <div className="sheet mt-3 text-sm">
+            <p className="font-semibold">En attente du client, sur son téléphone.</p>
+            <p className="mt-1 text-mute">{pending.kind === 'initial' ? 'Ne commencez pas avant son paiement : cette page se met à jour toute seule.' : 'Le supplément compte seulement s’il l’accepte.'}</p>
+            <p className="mt-3 border-t border-line pt-3">Pour vous : <strong>{formatEuros(pending.net_amount)}</strong></p>
           </div>
-
-          <div className="mt-4">
-            <h3 className="font-bold">Matériel imprévu</h3>
-            <p className="text-sm text-mute">Acheté sur place ? Ajoutez chaque achat avec sa photo : il vous est remboursé en totalité.</p>
-            <ul className="mt-3 space-y-3">
-              {drafts.map((d, i) => (
-                <li key={d.key} className="sheet !p-4">
-                  <div className="flex items-center justify-between">
-                    <p className="text-sm font-bold">Matériel {i + 1}</p>
-                    <button type="button" className="text-sm font-semibold text-alert" onClick={() => setDrafts((ds) => ds.filter((x) => x.key !== d.key))}>Retirer</button>
-                  </div>
-                  <label className="label mt-3" htmlFor={`l-${d.key}`}>Libellé</label>
-                  <input id={`l-${d.key}`} className="field" maxLength={120} placeholder="Nom de l’article" value={d.label} onChange={(e) => update(d.key, { label: e.target.value })} />
-                  <label className="label mt-3" htmlFor={`a-${d.key}`}>Montant (€)</label>
-                  <input id={`a-${d.key}`} className="field" inputMode="decimal" placeholder="0,00" value={d.euros} onChange={(e) => update(d.key, { euros: e.target.value })} />
-                  <p className="label mt-3">Photo du ticket ou du matériel</p>
-                  <PhotoPicker bucket="material-receipts" max={1} paths={d.photo ? [d.photo] : []}
-                    onAdd={(p) => update(d.key, { photo: p })} onRemove={() => update(d.key, { photo: null })} addLabel="Justificatif" />
-                </li>
-              ))}
-            </ul>
-            {drafts.length < MAX_EXPENSES && (
-              <button type="button" className="btn-ghost mt-3" onClick={() => setDrafts((ds) => [...ds, newDraft()])}>
-                + Ajouter du matériel imprévu
-              </button>
-            )}
-          </div>
-
-          <div className="mt-4">
-            <WorkerBreakdown
-              rateCents={m.hourly_rate_cents}
-              plannedHours={Number(m.estimated_hours)}
-              actualHours={hours}
-              minHours={minHours}
-              materials={drafts.filter((d) => toCents(d.euros) > 0).map((d) => ({ label: d.label.trim(), cents: toCents(d.euros) }))}
-            />
-          </div>
-          {error && <p className="error">{error}</p>}
-          <button className="btn-primary mt-4" disabled={busy} onClick={submit}>{busy ? 'Envoi…' : 'Envoyer au client'}</button>
+          <div className="mt-3"><ActionButton missionId={m.id} action="withdraw_quote" label="Retirer et modifier" className="btn-ghost" /></div>
         </section>
       )}
 
-      {m.status === 'awaiting_validation' && m.actual_hours != null && (
-        <div className="mt-6 space-y-3">
-          <p className="sheet text-sm">{payment?.captured_at ? <>Le client a payé et Fabrico garde l’argent. </> : null}Le versement part dès qu’il confirme que tout est OK, ou automatiquement au bout de {PROTECTION_HOURS} h sans signalement.</p>
-          <WorkerBreakdown
-            rateCents={m.hourly_rate_cents}
-            plannedHours={Number(m.estimated_hours)}
-            actualHours={Number(m.actual_hours)}
-            minHours={minHours}
-            materials={expenses.map((e) => ({ label: e.label, cents: e.amount_cents }))}
-          />
-        </div>
+      {m.status === 'in_progress' && !pending && !extra && (
+        <section className="mt-6">
+          <h2 className="text-xl font-bold">Votre devis</h2>
+          <p className="mb-3 mt-1 text-sm text-mute">Regardez le problème avec le client, puis indiquez le temps et le matériel. Il paie avant que vous commenciez.</p>
+          {last?.status === 'refused' && <p className="error mb-3">Le client a refusé le devis précédent. Parlez-en avec lui, puis envoyez un nouveau montant.</p>}
+          <QuoteEditor missionId={m.id} extra={false} rateCents={m.hourly_rate_cents} minHours={minHours} maxHours={maxHours}
+            startHours={Math.min(maxHours, Math.max(minHours, Number(last?.hours ?? m.estimated_hours)))} onSent={() => setEditing(false)} />
+        </section>
       )}
+
+      {m.status === 'in_progress' && !pending && extra && (
+        <section className="mt-6">
+          <div className="sheet border-2 border-ok/40">
+            <p className="font-bold text-ok">Le client a payé. Vous pouvez travailler.</p>
+            <p className="mt-1 text-sm text-mute">Fabrico garde vos {formatEuros(net)}. Vous les débloquez avec le code du client, à la fin.</p>
+          </div>
+          {last?.status === 'refused' && !editing && <p className="error mt-3">Le client a refusé le supplément.</p>}
+          {editing ? (
+            <div className="mt-5">
+              <h2 className="mb-3 text-xl font-bold">Supplément</h2>
+              <QuoteEditor missionId={m.id} extra rateCents={m.hourly_rate_cents} minHours={0} maxHours={Math.max(0, MAX_TOTAL_HOURS - paidHours)} startHours={0} onSent={() => setEditing(false)} />
+              <button className="btn-ghost mt-3" onClick={() => setEditing(false)}>Annuler</button>
+            </div>
+          ) : (
+            <div className="mt-4 space-y-3">
+              <ActionButton missionId={m.id} action="finish" label="J’ai terminé" className="btn-primary" confirmText="Travail terminé ? Vous ne pourrez plus ajouter de supplément." />
+              <button className="btn-ghost" onClick={() => setEditing(true)}>Il faut plus de temps ou de matériel</button>
+            </div>
+          )}
+        </section>
+      )}
+
+      {m.status === 'awaiting_validation' && (
+        <section className="mt-6">
+          <h2 className="text-xl font-bold">Débloquer mes {formatEuros(net)}</h2>
+          {m.confirmed_at
+            ? <UnlockForm missionId={m.id} />
+            : <p className="sheet mt-3 text-sm">Demandez au client d’ouvrir Fabrico et de dire si tout va bien. Il recevra un code à 4 chiffres à vous donner. Sans réponse de sa part, l’argent part tout seul au bout de {PROTECTION_HOURS} h.</p>}
+        </section>
+      )}
+
       {m.status === 'disputed' && (
         <p className="error mt-6">Le client a signalé un problème. Le versement est suspendu, notre équipe vous contacte rapidement.{m.dispute_reason && <span className="mt-2 block whitespace-pre-line font-normal">« {m.dispute_reason} »</span>}</p>
       )}
       {m.status === 'cancelled' && <p className="sheet mt-6 text-sm">Cette mission est annulée : aucun versement n’est prévu.</p>}
 
-      {m.status === 'completed' && (
-        <section className="mt-6 space-y-4">
-          {payment && (
-            <p className={`sheet text-sm font-semibold ${payment.transferred_at ? 'text-ok' : ''}`}>
-              {payment.transferred_at ? `${formatEuros(payment.payout_amount)} versés sur votre compte de paiement.` : `${formatEuros(payment.payout_amount)} en cours de versement.`}
-              {payment.payout_amount < m.worker_payout_cents && <span className="mt-1 block font-normal text-mute">Montant réduit après examen du signalement du client.</span>}
-            </p>
-          )}
-          <WorkerBreakdown
-            title="Décompte de la mission"
-            rateCents={m.hourly_rate_cents}
-            plannedHours={Number(m.estimated_hours)}
-            actualHours={Number(m.actual_hours)}
-            minHours={minHours}
-            materials={expenses.filter((e) => e.status !== 'rejected').map((e) => ({ label: e.label, cents: e.amount_cents }))}
-          />
-          {!hasReviewed && <ReviewForm missionId={m.id} userId={userId} who={clientName} />}
+      {m.status === 'completed' && payment && (
+        <div className="sheet mt-6">
+          <p className={`font-semibold ${payment.transferred_at ? 'text-ok' : ''}`}>
+            {m.is_test ? `Test réussi : ${formatEuros(payment.payout_amount)} auraient été versés.`
+              : payment.transferred_at ? `${formatEuros(payment.payout_amount)} versés sur votre compte de paiement.`
+              : `${formatEuros(payment.payout_amount)} en cours de versement.`}
+          </p>
+          {!m.is_test && payment.transferred_at && <p className="mt-1 text-sm text-mute">Le virement vers votre banque part ensuite automatiquement, en général sous quelques jours.</p>}
+          {payment.payout_amount < net && <p className="mt-1 text-sm text-mute">Montant réduit après examen du signalement du client.</p>}
+        </div>
+      )}
+
+      {paid.length > 0 && !editing && (
+        <section className="sheet mt-6 text-sm" aria-label="Décompte">
+          <h3 className="font-bold">Votre décompte</h3>
+          {paid.map((q) => (
+            <dl key={q.id} className="mt-3 space-y-2 border-t border-line pt-3">
+              {q.kind === 'extra' && <p className="font-semibold">Supplément</p>}
+              {q.labor_amount > 0 && <>
+                <div className="flex justify-between gap-4"><dt className="text-mute">{formatHours(Number(q.hours))} × {formatEuros(m.hourly_rate_cents)}</dt><dd>{formatEuros(q.labor_amount)}</dd></div>
+                <div className="flex justify-between gap-4"><dt className="text-mute">{PROVIDER_FEE_LABEL} (20 %)</dt><dd>− {formatEuros(q.platform_fee_provider)}</dd></div>
+              </>}
+              {expenses.filter((e) => e.quote_id === q.id).map((e) => <div key={e.id} className="flex justify-between gap-4"><dt className="min-w-0 break-words text-mute">{e.label}</dt><dd className="shrink-0">+ {formatEuros(e.amount_cents)}</dd></div>)}
+            </dl>
+          ))}
+          <div className="mt-3 flex items-end justify-between gap-4 border-t border-line pt-3 font-bold"><span>Pour vous</span><span className="display text-xl">{formatEuros(net)}</span></div>
         </section>
+      )}
+
+      {m.status === 'completed' && !hasReviewed && !m.is_test && <div className="mt-6"><ReviewForm missionId={m.id} userId={userId} who={clientName} /></div>}
+
+      {(m.status === 'matched' || (m.status === 'in_progress' && !extra)) && (
+        <div className="mt-8"><ActionButton missionId={m.id} action="withdraw" label="Je ne peux pas faire cette mission" className="btn-ghost" confirmText="Rendre cette mission ? Elle sera proposée à un autre intervenant." /></div>
       )}
       </div>
       </div>
     </div>
+  )
+}
+
+function UnlockForm({ missionId }: { missionId: string }) {
+  const router = useRouter()
+  const [code, setCode] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  return (
+    <form className="sheet mt-3" onSubmit={async (e) => {
+      e.preventDefault()
+      setBusy(true); setError('')
+      const r = await missionAction(missionId, 'unlock', { code })
+      setBusy(false)
+      if (!r.ok) { setError(r.message ?? 'Code refusé.'); setCode(''); return }
+      router.refresh()
+    }}>
+      <label htmlFor="code" className="label">Le code à 4 chiffres du client</label>
+      <input id="code" className="field text-center text-3xl font-bold tracking-[0.4em]" inputMode="numeric" autoComplete="off" maxLength={4} placeholder="••••"
+        value={code} onChange={(e) => { setCode(e.target.value.replace(/\D/g, '')); setError('') }} />
+      {error && <p className="error" role="alert">{error}</p>}
+      <button className="btn-primary mt-4" disabled={busy || code.length !== 4}>{busy ? 'Vérification…' : 'Débloquer mon argent'}</button>
+    </form>
   )
 }

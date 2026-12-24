@@ -20,7 +20,7 @@ export default async function Admin() {
   const [{ data: pending }, { data: disputes }, { data: tx }] = await Promise.all([
     admin.from('worker_categories').select('worker_id, category_id, created_at, users(full_name), categories(name)').eq('status', 'pending').order('created_at'),
     admin.from('missions').select('id, title, dispute_reason, disputed_at, transactions(gross_amount, net_provider_payout, status)').eq('status', 'disputed').order('disputed_at'),
-    admin.from('transactions').select('status, gross_amount, net_provider_payout, payout_amount, refund_amount, released_at, captured_at'),
+    admin.from('transactions').select('status, gross_amount, net_provider_payout, payout_amount, refund_amount, released_at, captured_at').eq('is_test', false),
   ])
 
   const totals = (tx ?? []).reduce(

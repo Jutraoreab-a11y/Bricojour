@@ -16,20 +16,22 @@ export default async function Pro() {
   if (me?.role !== 'worker') redirect('/client/dashboard')
 
   const ready = me.worker_status === 'active' && me.kyc_status === 'verified'
-  const [{ data: offers }, { data: active }, { data: done }, { data: payments }] = await Promise.all([
+  const [{ data: offers }, { data: active }, { data: done }, { data: payments }, { data: skills }] = await Promise.all([
     supabase.rpc('my_offers'), // adresse exacte masquée tant que la mission n'est pas acceptée
     supabase.from('missions').select('id, title, status, categories(name)')
       .eq('worker_id', user!.id).in('status', ['matched', 'in_progress', 'awaiting_validation', 'disputed'])
       .order('matched_at', { ascending: false }),
-    supabase.from('missions').select('id, title, status, worker_payout_cents, validated_at, categories(name)')
+    supabase.from('missions').select('id, title, status, is_test, worker_payout_cents, validated_at, categories(name)')
       .eq('worker_id', user!.id).eq('status', 'completed').order('validated_at', { ascending: false }).limit(10),
-    supabase.from('provider_transactions').select('mission_id, status, payout_amount, captured_at, released_at, transferred_at'),
+    supabase.from('provider_transactions').select('mission_id, status, payout_amount, captured_at, released_at, transferred_at, is_test'),
+    supabase.from('worker_categories').select('status').eq('worker_id', user!.id),
   ])
 
   const liveOffers = (offers ?? []) as Offer[]
-  const money = (payments ?? []) as ProviderPayment[]
+  const all = (payments ?? []) as ProviderPayment[]
+  const money = all.filter((p) => !p.is_test) // une mission test ne rapporte rien
   const sum = (keep: (p: ProviderPayment) => boolean) => money.filter(keep).reduce((s, p) => s + p.payout_amount, 0)
-  const payoutOf = new Map(money.map((p) => [p.mission_id, p.payout_amount]))
+  const payoutOf = new Map(all.map((p) => [p.mission_id, p.payout_amount]))
   const wallet = [
     { label: 'En attente du client', hint: 'Gardé par Fabrico', value: sum((p) => !p.released_at) },
     { label: 'Versement en cours', hint: 'Accord donné', value: sum((p) => !!p.released_at && !p.transferred_at) },
@@ -74,7 +76,7 @@ export default async function Pro() {
               {((done ?? []) as unknown as Mission[]).map((m) => (
                 <li key={m.id}>
                   <Link href={`/pro/missions/${m.id}`} className="flex justify-between gap-3 py-3 text-sm">
-                    <span>{m.title}</span><span className="font-semibold">{formatEuros(payoutOf.get(m.id) ?? m.worker_payout_cents)}</span>
+                    <span>{m.title}</span><span className="shrink-0 font-semibold">{m.is_test ? 'Test' : formatEuros(payoutOf.get(m.id) ?? m.worker_payout_cents)}</span>
                   </Link>
                 </li>
               ))}
@@ -105,9 +107,9 @@ export default async function Pro() {
 
       {ready ? (
         <ProDashboard
-          userId={user!.id}
           available={me.is_available}
-          hasLocation={!!me.base_location}
+          address={me.base_location ? me.base_address ?? 'Position enregistrée' : null}
+          skills={(skills ?? []).some((s) => s.status === 'approved') ? 'approved' : (skills ?? []).some((s) => s.status === 'pending') ? 'pending' : 'none'}
           radiusKm={me.service_radius_km}
           offers={liveOffers}
           side={<>{walletCard}{doneList}</>}

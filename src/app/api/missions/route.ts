@@ -1,15 +1,16 @@
 import { createClient, supabaseConfigured } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getStripe } from '@/lib/stripe'
-import { MATERIAL_MAX_CENTS } from '@/lib/config'
-import { clientPrice } from '@/lib/money'
+import { dispatchMission } from '@/lib/matching'
+import { HOLD_CENTS } from '@/lib/config'
+import { isTestCode } from '@/lib/promo'
 import { TERMS_VERSION } from '@/lib/legal'
 import { bookingsOpen } from '@/lib/launch'
 import { errorMessage, json, rateLimited, tooMany } from '@/lib/http'
 
 const SLOTS = ['asap', 'morning', 'afternoon', 'evening']
 
-/** Crée la mission puis une empreinte bancaire (capture manuelle) couvrant le maximum possible. */
+/** Crée la mission puis bloque 50 € sur la carte (aucun débit). Avec le code de test, aucune carte n'est demandée. */
 export async function POST(req: Request) {
   if (!bookingsOpen()) {
     return json({ message: 'Les réservations ne sont pas encore ouvertes. Revenez très bientôt.' }, 503)
@@ -32,6 +33,11 @@ export async function POST(req: Request) {
   if (typeof b.address !== 'string' || b.address.trim().length < 5) return json({ message: 'Adresse invalide.' }, 400)
   if (!SLOTS.includes(b.slot)) return json({ message: 'Créneau invalide.' }, 400)
   if (b.acceptTerms !== true) return json({ message: 'Acceptez les conditions générales pour réserver.' }, 400)
+
+  const promo = typeof b.promoCode === 'string' ? b.promoCode.trim() : ''
+  if (promo && rateLimited(`promo:${user.id}`, 10, 600_000)) return tooMany()
+  const isTest = !!promo && isTestCode(promo)
+  if (promo && !isTest) return json({ message: 'Ce code promo n’existe pas.' }, 400)
 
   const { data: cat } = await supabase.from('categories').select('*').eq('id', b.categoryId).eq('is_active', true).maybeSingle()
   if (!cat) return json({ message: 'Ce type de travaux n’est pas proposé.' }, 400)
@@ -57,6 +63,14 @@ export async function POST(req: Request) {
   }).select('id').single()
   if (error || !mission) return json({ message: errorMessage(error) }, 400)
 
+  if (isTest) {
+    const admin = createAdminClient()
+    const { error: testError } = await admin.from('missions').update({ is_test: true, status: 'searching' }).eq('id', mission.id)
+    if (testError) return json({ message: errorMessage(testError) }, 400)
+    await dispatchMission(mission.id)
+    return json({ missionId: mission.id, test: true })
+  }
+
   // Réduction fidélité demandée : vérifiée en base (100 points requis), invisible pour l'intervenant
   if (b.useLoyalty === true) {
     await supabase.rpc('use_loyalty_discount', { p_mission_id: mission.id })
@@ -73,14 +87,14 @@ export async function POST(req: Request) {
       await admin.from('users').update({ stripe_customer_id: customer }).eq('id', user.id)
     }
 
-    // Plafond : durée max de la catégorie, frais de service inclus, + matériel imprévu
-    const amount = clientPrice(cat.hourly_rate_cents, Number(cat.max_hours)).total + MATERIAL_MAX_CENTS
+    const amount = HOLD_CENTS
     const pi = await stripe.paymentIntents.create({
       amount,
       currency: 'eur',
       customer,
       capture_method: 'manual',
       payment_method_types: ['card'],
+      setup_future_usage: 'on_session', // le devis se paie ensuite d'un glissement
       transfer_group: mission.id,
       description: `Intervention ${cat.name}`,
       metadata: { mission_id: mission.id },

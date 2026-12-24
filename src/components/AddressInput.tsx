@@ -6,7 +6,7 @@ import { GEOCODER_URL } from '@/lib/config'
 export type Address = { label: string; lat: number; lng: number }
 type Feature = { properties: { label: string; id?: string }; geometry: { coordinates: [number, number] } }
 
-export default function AddressInput({ value, onChange }: { value: Address | null; onChange: (a: Address | null) => void }) {
+export default function AddressInput({ value, onChange, label = 'Adresse de l’intervention' }: { value: Address | null; onChange: (a: Address | null) => void; label?: string }) {
   const [q, setQ] = useState(value?.label ?? '')
   const [results, setResults] = useState<Feature[]>([])
   const [locating, setLocating] = useState(false)
@@ -53,7 +53,7 @@ export default function AddressInput({ value, onChange }: { value: Address | nul
 
   return (
     <div>
-      <label htmlFor="address" className="label">Adresse de l’intervention</label>
+      <label htmlFor="address" className="label">{label}</label>
       <div className="relative">
         <input id="address" className="field" autoComplete="street-address" placeholder="Numéro, rue et ville"
           value={q} onChange={(e) => { setQ(e.target.value); if (value) onChange(null) }} />

@@ -19,16 +19,14 @@ export const PROVIDER_FEE_LABEL = 'Commission de service Fabrico'
  */
 export const LOYALTY = { pointsPerEuro: 1, threshold: 100, discountRate: 0.1 } as const
 export const INTERNAL_MARGIN_SPLIT = { connection: 0.5, adminFacilitation: 0.5 } as const
-/** Matériel imprévu maximum pré-autorisé sur la carte en plus des heures. */
-export const MATERIAL_MAX_CENTS = 5000
-/** Nombre maximum de lignes "Matériel imprévu" par mission. */
+/** Somme bloquée (jamais débitée) à la demande : vérifie la carte et couvre un petit devis. */
+export const HOLD_CENTS = 5000
+/** Zone d'intervention maximale, en km (aligné avec la contrainte en base). */
+export const MAX_RADIUS_KM = 100
+/** Nombre maximum de lignes de matériel par devis. */
 export const MAX_EXPENSES = 10
-/** Délai du client pour signaler un problème ; ensuite l'intervenant est payé (aligné avec la migration 20261224000013). */
+/** Délai du client pour répondre après la fin ; ensuite l'intervenant est payé (aligné avec la migration 20261224000014). */
 export const PROTECTION_HOURS = 48
-/** Intervenant jamais venu : demande annulée et carte libérée. */
-export const NO_SHOW_HOURS = 24
-/** Intervention démarrée mais jamais clôturée : annulée avant l'expiration du blocage de la carte (7 jours). */
-export const NO_COMPLETION_HOURS = 72
 /** Au-delà, une demande sans intervenant est annulée et la carte libérée. */
 export const SEARCH_TIMEOUT_HOURS = 4
 /** Géocodeur officiel (Base Adresse Nationale, Géoplateforme IGN). */
