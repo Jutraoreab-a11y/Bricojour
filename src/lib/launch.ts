@@ -29,6 +29,8 @@ export type Company = {
 }
 
 export function getCompany(): Company {
+  // Sans e-mail publié, le point de contact est l'adresse postale de l'éditeur.
+  const contact = env('COMPANY_EMAIL') || [env('COMPANY_NAME'), env('COMPANY_ADDRESS')].filter(Boolean).join(', ')
   return {
     nom_commercial: env('COMPANY_TRADE_NAME'),
     siret: env('COMPANY_SIRET'),
@@ -39,11 +41,11 @@ export function getCompany(): Company {
     rcs: env('COMPANY_REGISTRATION'),
     siege: env('COMPANY_ADDRESS'),
     tva: env('COMPANY_VAT_NUMBER'),
-    email: env('COMPANY_EMAIL'),
+    email: contact,
     telephone: env('COMPANY_PHONE'),
     directeur: env('COMPANY_PUBLICATION_DIRECTOR'),
     mediateur: env('CONSUMER_MEDIATOR'),
-    dpo: env('COMPANY_PRIVACY_EMAIL') || env('COMPANY_EMAIL'),
+    dpo: env('COMPANY_PRIVACY_EMAIL') || contact,
     regime_tva: env('COMPANY_VAT_REGIME'),
     delai_litige: env('DISPUTE_RESPONSE_DELAY') || '2 jours ouvrés',
     assureur: env('INSURANCE_INSURER'),
@@ -60,7 +62,7 @@ export function insuranceActive() {
 
 type Check = { label: string; ok: boolean; how: string; required: boolean }
 
-/** Informations sans lesquelles le site ne peut pas encaisser de paiements clients. */
+/** Identité légale. Seules les informations `required` bloquent les paiements clients. */
 function legalChecks(): Check[] {
   const c = getCompany()
   return [
@@ -68,11 +70,11 @@ function legalChecks(): Check[] {
     { label: 'Forme juridique', ok: !!c.forme, how: 'COMPANY_LEGAL_FORM (ex. entreprise individuelle)', required: true },
     { label: 'Immatriculation (SIREN / RCS)', ok: !!c.rcs, how: 'COMPANY_REGISTRATION (ex. SIREN 123 456 789)', required: true },
     { label: 'Adresse du siège', ok: !!c.siege, how: 'COMPANY_ADDRESS', required: true },
-    { label: 'E-mail de contact', ok: !!c.email, how: 'COMPANY_EMAIL', required: true },
-    { label: 'Téléphone', ok: !!c.telephone, how: 'COMPANY_PHONE', required: true },
+    { label: 'E-mail de contact', ok: !!env('COMPANY_EMAIL'), how: 'COMPANY_EMAIL (sinon l’adresse postale est affichée)', required: false },
+    { label: 'Téléphone', ok: !!c.telephone, how: 'COMPANY_PHONE', required: false },
     { label: 'Directeur de la publication', ok: !!c.directeur, how: 'COMPANY_PUBLICATION_DIRECTOR', required: true },
-    { label: 'Médiateur de la consommation', ok: !!c.mediateur, how: 'CONSUMER_MEDIATOR (nom, adresse, site)', required: true },
-    { label: 'Régime de TVA', ok: !!c.regime_tva, how: 'COMPANY_VAT_REGIME (ex. TVA non applicable, art. 293 B du CGI)', required: true },
+    { label: 'Médiateur de la consommation', ok: !!c.mediateur, how: 'CONSUMER_MEDIATOR (nom, adresse, site) : obligatoire par la loi', required: false },
+    { label: 'Régime de TVA', ok: !!c.regime_tva, how: 'COMPANY_VAT_REGIME (ex. TVA non applicable, art. 293 B du CGI)', required: false },
   ]
 }
 
@@ -98,10 +100,10 @@ export function launchChecklist(): { legal: Check[]; technical: Check[]; optiona
 }
 
 /**
- * Les paiements clients ne sont ouverts que si l'identité légale est complète.
+ * Les paiements clients ne sont ouverts que si l'éditeur est identifié (nom, forme, SIREN, adresse, directeur).
  * BOOKINGS_ENABLED=false permet de les fermer volontairement (maintenance, pré-lancement).
  */
 export function bookingsOpen() {
   if (env('BOOKINGS_ENABLED') === 'false') return false
-  return legalChecks().every((c) => c.ok)
+  return legalChecks().every((c) => c.ok || !c.required)
 }

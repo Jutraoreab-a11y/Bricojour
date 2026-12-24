@@ -21,8 +21,8 @@ export const LEGAL_DOCS: Record<'mentions' | 'conditions' | 'confidentialite', L
           "Adresse de l’établissement : {{siege}}.",
           "Immatriculation : {{rcs}}[[, SIRET {{siret}}]][[, code APE {{ape}}]].",
           "[[Numéro de TVA intracommunautaire : {{tva}}.]]",
-          "{{regime_tva}}.",
-          "Contact : {{email}}, {{telephone}}.",
+          "[[{{regime_tva}}.]]",
+          "Contact : {{email}}[[, {{telephone}}]].",
           "Directeur de la publication : {{directeur}}."
         ]
       },
@@ -48,7 +48,7 @@ export const LEGAL_DOCS: Record<'mentions' | 'conditions' | 'confidentialite', L
       {
         "h": "Médiation de la consommation",
         "p": [
-          "En cas de litige non résolu avec notre service client, vous pouvez saisir gratuitement le médiateur de la consommation : {{mediateur}}."
+          "En cas de litige, contactez d’abord {{email}}.[[ Sans solution, vous pouvez saisir gratuitement le médiateur de la consommation : {{mediateur}}.]]"
         ]
       },
       {
@@ -98,7 +98,7 @@ export const LEGAL_DOCS: Record<'mentions' | 'conditions' | 'confidentialite', L
           "Frais de service et de mise en relation : 20 % du montant de la main-d’œuvre, ajoutés au prix payé par le client. Ils rémunèrent la mise en relation et la protection du paiement.",
           "Commission de service Fabrico : 20 % du montant de la main-d’œuvre, retenus sur la somme reversée à l’intervenant.",
           "Matériel imprévu : le matériel acheté par l’intervenant pendant l’intervention est refacturé au prix exact du ticket, sans frais, sur présentation d’une photo du justificatif.",
-          "{{regime_tva}}."
+          "[[{{regime_tva}}.]]"
         ]
       },
       {
@@ -218,7 +218,7 @@ export const LEGAL_DOCS: Record<'mentions' | 'conditions' | 'confidentialite', L
       {
         "h": "17. Litiges",
         "p": [
-          "Les présentes conditions sont soumises au droit français. En cas de litige, contactez d’abord {{email}}. À défaut de solution, vous pouvez saisir gratuitement le médiateur de la consommation : {{mediateur}}."
+          "Les présentes conditions sont soumises au droit français. En cas de litige, contactez d’abord {{email}}.[[ À défaut de solution, vous pouvez saisir gratuitement le médiateur de la consommation : {{mediateur}}.]]"
         ]
       }
     ]

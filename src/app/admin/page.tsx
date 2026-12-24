@@ -54,7 +54,7 @@ export default async function Admin() {
           <span className={`chip ${open ? 'bg-ok/10 text-ok' : 'bg-alert/10 text-alert'}`}>{open ? 'Réservations ouvertes' : 'Pré-lancement'}</span>
         </div>
         <p className="mt-1 text-sm text-mute">Se règle dans FAUCONDEV, rubrique Déploiement › Variables, puis redéploiement.</p>
-        {([['Identité légale (bloque les paiements)', checklist.legal], ['Technique', checklist.technical], ['Facultatif', checklist.optional]] as const).map(([title, items]) => (
+        {([['Identité légale', checklist.legal], ['Technique', checklist.technical], ['Facultatif', checklist.optional]] as const).map(([title, items]) => (
           <div key={title} className="mt-4">
             <p className="text-sm font-semibold">{title}</p>
             <ul className="mt-2 space-y-1.5 text-sm">
