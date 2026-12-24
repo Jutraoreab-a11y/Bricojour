@@ -1,4 +1,5 @@
 import { LEGAL_DOCS, TERMS_VERSION, type LegalParagraph } from '@/lib/legal'
+import Link from 'next/link'
 import { getCompany, insuranceActive, type Company } from '@/lib/launch'
 
 const TOKEN = /\{\{(\w+)\}\}/g
@@ -20,6 +21,7 @@ function Fill({ text, company }: { text: string; company: Company }) {
         const m = part.match(/^\{\{(\w+)\}\}$/)
         if (!m) return part
         const value = company[m[1] as keyof Company]
+        if (!value && (m[1] === 'email' || m[1] === 'dpo')) return <Link key={i} href="/aide" className="underline">la page Aide et contact</Link>
         return value
           ? <span key={i}>{value}</span>
           : <em key={i} className="text-mute">(en cours de publication)</em>

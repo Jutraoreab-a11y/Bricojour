@@ -11,7 +11,7 @@ export async function GET() {
   const results = await Promise.all([
     supabase.from('users').select('*').eq('id', id).single(),
     supabase.from('missions').select('*').eq('client_id', id),
-    supabase.from('missions').select('id, title, status, scheduled_date, actual_hours, worker_payout_cents, created_at, validated_at').eq('worker_id', id),
+    supabase.from('missions').select('id, title, status, scheduled_date, actual_hours, created_at, validated_at').eq('worker_id', id),
     supabase.from('client_transactions').select('*'),
     supabase.from('provider_transactions').select('*'),
     supabase.from('chat_messages').select('*').eq('sender_id', id),

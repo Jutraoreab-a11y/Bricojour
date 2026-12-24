@@ -4,9 +4,9 @@ import type { Category } from './types'
 
 /** Catalogue de secours, identique au seed SQL (liste blanche des travaux à bas risque). */
 export const FALLBACK_CATEGORIES: Category[] = [
-  { id: 1, slug: 'sols-parquet', name: 'Sols & parquet', description: 'Lame décollée, plinthes, petite réparation.', excluded_work: 'Pose complète de sol, ponçage de pièce entière, chape.', hourly_rate_cents: 2500, max_hours: 4, min_billed_hours: 1, is_active: true, sort_order: 1 },
+  { id: 1, slug: 'sols-parquet', name: 'Sols et parquet', description: 'Lame décollée, plinthes, petite réparation.', excluded_work: 'Pose complète de sol, ponçage de pièce entière, chape.', hourly_rate_cents: 2500, max_hours: 4, min_billed_hours: 1, is_active: true, sort_order: 1 },
   { id: 2, slug: 'plomberie-surface', name: 'Plomberie de surface', description: 'Joint, siphon, flexible, robinet.', excluded_work: 'Intervention sur colonne, gaz, chauffe-eau, réseau encastré.', hourly_rate_cents: 2500, max_hours: 3, min_billed_hours: 1, is_active: true, sort_order: 2 },
-  { id: 3, slug: 'fixation-montage', name: 'Fixation & montage', description: 'Meuble, étagère, tringle, support TV.', excluded_work: 'Travaux en hauteur > 3 m, mur porteur, cloison.', hourly_rate_cents: 2500, max_hours: 4, min_billed_hours: 1, is_active: true, sort_order: 3 },
+  { id: 3, slug: 'fixation-montage', name: 'Fixation et montage', description: 'Meuble, étagère, tringle, support TV.', excluded_work: 'Travaux en hauteur > 3 m, mur porteur, cloison.', hourly_rate_cents: 2500, max_hours: 4, min_billed_hours: 1, is_active: true, sort_order: 3 },
   { id: 4, slug: 'electricite-cosmetique', name: 'Électricité cosmétique', description: 'Luminaire, prise, interrupteur à l’identique.', excluded_work: 'Tableau électrique, création de circuit, mise aux normes.', hourly_rate_cents: 2500, max_hours: 2, min_billed_hours: 1, is_active: true, sort_order: 4 },
 ]
 

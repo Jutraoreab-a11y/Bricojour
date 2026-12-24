@@ -18,7 +18,7 @@ export function QuoteLines({ quote: q, materials, rateCents }: { quote: ClientQu
       {q.labor_amount > 0 && (
         <>
           <div className="flex justify-between gap-4"><dt className="text-mute">Main-d’œuvre : {formatHours(Number(q.hours))} à {formatEuros(rateCents)}/h</dt><dd className="font-semibold">{formatEuros(q.labor_amount)}</dd></div>
-          <div className="flex justify-between gap-4"><dt className="text-mute">{CLIENT_FEE_LABEL} (20 %)</dt><dd className="font-semibold">{formatEuros(q.platform_fee_client)}</dd></div>
+          <div className="flex justify-between gap-4"><dt className="text-mute">{CLIENT_FEE_LABEL} (10 %)</dt><dd className="font-semibold">{formatEuros(q.platform_fee_client)}</dd></div>
         </>
       )}
       {q.discount_amount > 0 && <div className="flex justify-between gap-4 text-ok"><dt>Réduction fidélité (−10 %)</dt><dd className="font-semibold">− {formatEuros(q.discount_amount)}</dd></div>}
@@ -48,14 +48,14 @@ export default function QuotePayment({ missionId, quote: q, materials, rateCents
     const r = await missionAction(missionId, 'check_quote', { quoteId: q.id })
     if (r.ok && r.state === 'paid') { router.refresh(); return true }
     if (r.state === 'card' && r.clientSecret) setCard(r.clientSecret)
-    setError(r.message ?? 'Paiement non validé par votre banque. Réessayez ou changez de carte.')
+    setError(r.message ?? 'Votre banque n’a pas validé la carte. Réessayez ou changez de carte.')
     return false
   }
 
   async function pay() {
     setError('')
     const r = await missionAction(missionId, 'pay_quote', { quoteId: q.id })
-    if (!r.ok) { setError(r.message ?? 'Paiement impossible. Réessayez.'); router.refresh(); return false }
+    if (!r.ok) { setError(r.message ?? 'Devis non accepté. Réessayez.'); router.refresh(); return false }
     if (r.state === 'paid') { router.refresh(); return true }
     if (r.state === 'action' && r.clientSecret) {
       const stripe = await stripePromise
@@ -65,7 +65,7 @@ export default function QuotePayment({ missionId, quote: q, materials, rateCents
     }
     if (r.state === 'card' && r.clientSecret) {
       setCard(r.clientSecret)
-      setError('Votre carte n’a pas été acceptée. Utilisez-en une autre ci-dessous.')
+      if (r.refused) setError('Votre carte n’a pas été acceptée. Utilisez-en une autre ci-dessous.')
     }
     return false
   }
@@ -75,27 +75,28 @@ export default function QuotePayment({ missionId, quote: q, materials, rateCents
       <h2 className="text-xl font-bold">{q.kind === 'initial' ? 'Votre devis' : 'Supplément proposé'}</h2>
       <p className="mt-1 text-sm text-mute">
         {q.kind === 'initial'
-          ? 'Vérifiez avec votre intervenant avant qu’il commence. Fabrico garde l’argent : il ne le reçoit qu’avec votre code, à la fin.'
-          : 'Votre intervenant a besoin de plus de temps ou de matériel. Rien n’est ajouté sans votre accord.'}
+          ? 'Vérifiez avec votre intervenant avant qu’il commence. Le montant est réservé sur votre carte, et débité seulement après les travaux.'
+          : 'Votre intervenant a besoin de plus de temps ou de matériel. Rien n’est ajouté sans votre accord, ni débité avant la fin.'}
       </p>
       <div className="sheet mt-3">
         <QuoteLines quote={q} materials={materials} rateCents={rateCents} />
         {q.note && <p className="mt-4 whitespace-pre-line border-t border-line pt-3 text-sm">« {q.note} »</p>}
         {isTest && <div className="mt-3 flex justify-between gap-4 text-sm text-plaster"><span>Code de test (−100 %)</span><span className="font-semibold">− {formatEuros(q.gross_amount)}</span></div>}
         <div className="mt-4 flex items-end justify-between gap-4 border-t border-line pt-4">
-          <span className="font-bold">À payer</span>
+          <span className="font-bold">À payer après les travaux</span>
           <span className="display whitespace-nowrap text-3xl text-hiviz">{formatEuros(isTest ? 0 : q.gross_amount)}</span>
         </div>
       </div>
       {error && <p className="error" role="alert">{error}</p>}
       {card ? (
         <div className="mt-4">
+          <p className="mb-3 text-sm"><strong>Votre carte garantit le devis.</strong> Aucun débit maintenant : il a lieu après les travaux. Fabrico la garde le temps de cette intervention, pour un éventuel supplément que vous accepteriez.</p>
           <Elements stripe={stripePromise} options={{ clientSecret: card, locale: 'fr', appearance: stripeAppearance }}>
-            <OtherCard label={`Payer ${formatEuros(q.gross_amount)}`} onPaid={check} onError={setError} />
+            <OtherCard label={`Réserver ${formatEuros(q.gross_amount)} sur ma carte`} onPaid={check} onError={setError} />
           </Elements>
         </div>
       ) : (
-        <div className="mt-4"><SwipeToConfirm label={isTest ? 'Glissez pour accepter' : `Glissez pour payer ${formatEuros(q.gross_amount)}`} onConfirm={pay} /></div>
+        <div className="mt-4"><SwipeToConfirm label={'Glissez pour accepter le devis'} onConfirm={pay} /></div>
       )}
       <button className="btn-ghost mt-3" disabled={busy} onClick={async () => {
         setBusy(true); setError('')
@@ -118,7 +119,7 @@ function OtherCard({ label, onPaid, onError }: { label: string; onPaid: () => Pr
       if (!stripe || !elements) return
       setBusy(true); onError('')
       const { error } = await stripe.confirmPayment({ elements, redirect: 'if_required', confirmParams: { return_url: window.location.href } })
-      if (error) onError(error.message ?? 'Paiement refusé.')
+      if (error) onError(error.message ?? 'Carte refusée.')
       else await onPaid()
       setBusy(false)
     }}>

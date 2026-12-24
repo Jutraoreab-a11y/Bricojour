@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import PhotoPicker from '@/components/PhotoPicker'
 import { missionAction } from '@/components/ActionButton'
-import { MAX_EXPENSES } from '@/lib/config'
+import { MAX_EXPENSES, PLATFORM_FEE_RATE } from '@/lib/config'
 import { formatEuros, formatHours } from '@/lib/money'
 
 type Draft = { key: string; label: string; euros: string; photo: string | null }
@@ -25,7 +25,7 @@ export default function QuoteEditor({ missionId, extra, rateCents, startHours, m
   const step = (d: number) => { setError(''); setHours((h) => Math.min(maxHours, Math.max(minHours, h + d))) }
   const update = (key: string, patch: Partial<Draft>) => { setError(''); setDrafts((ds) => ds.map((d) => (d.key === key ? { ...d, ...patch } : d))) }
   const labor = Math.round(rateCents * hours)
-  const fee = Math.round(labor * 0.2)
+  const fee = Math.round(labor * PLATFORM_FEE_RATE)
   const materials = drafts.reduce((s, d) => s + toCents(d.euros), 0)
 
   async function send() {
@@ -85,7 +85,7 @@ export default function QuoteEditor({ missionId, extra, rateCents, startHours, m
 
       <dl className="sheet mt-4 space-y-2 text-sm">
         <div className="flex justify-between gap-4"><dt className="text-mute">Main-d’œuvre</dt><dd>{formatEuros(labor)}</dd></div>
-        <div className="flex justify-between gap-4"><dt className="text-mute">Commission Fabrico (20 %)</dt><dd>− {formatEuros(fee)}</dd></div>
+        <div className="flex justify-between gap-4"><dt className="text-mute">Commission Fabrico (10 %)</dt><dd>− {formatEuros(fee)}</dd></div>
         {materials > 0 && <div className="flex justify-between gap-4"><dt className="text-mute">Matériel</dt><dd>+ {formatEuros(materials)}</dd></div>}
         <div className="flex items-end justify-between gap-4 border-t border-line pt-3 font-bold"><dt>Pour vous</dt><dd className="display text-2xl text-hiviz">{formatEuros(labor - fee + materials)}</dd></div>
       </dl>

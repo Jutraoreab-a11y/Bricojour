@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
 import Page from '@/components/Page'
 import StatusChip from '@/components/StatusChip'
 import LoyaltyCard from '@/components/LoyaltyCard'
@@ -9,6 +10,7 @@ export const metadata = { title: 'Mes demandes' }
 
 export default async function Missions() {
   const { supabase, user } = await getSessionUser()
+  if ((await getOptionalViewer()).role === 'admin') redirect('/admin')
   const { data } = await supabase
     .from('missions')
     .select('id, title, status, created_at, categories(name)')

@@ -10,10 +10,8 @@ export const navFor = (role: string): NavItem[] =>
       ]
     : role === 'admin'
       ? [
-          { href: '/admin', label: 'Admin', icon: 'gauge' },
-          { href: '/client/dashboard', label: 'Mes demandes', icon: 'home' },
-          { href: '/reserver', label: 'Réserver', icon: 'plus' },
-          { href: '/compte', label: 'Compte', icon: 'user' },
+          { href: '/admin', label: 'Pilotage', icon: 'gauge' },
+          { href: '/compte', label: 'Mes accès', icon: 'user' },
         ]
       : [
           { href: '/client/dashboard', label: 'Mes demandes', icon: 'home' },

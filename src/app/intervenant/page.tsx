@@ -20,10 +20,10 @@ export default function Intervenant() {
 
       </div>
       <div className="mt-8 rounded-[24px] bg-raised p-6 text-ink lg:row-span-2 lg:mt-12 lg:p-8">
-        <p className="text-sm text-mute">Taux horaire</p>
-        <p className="display mt-1 text-5xl text-hiviz">{formatEuros(RATE)}/h</p>
+        <p className="text-sm text-mute">Vous gagnez</p>
+        <p className="display mt-1 text-5xl text-hiviz">{formatEuros(net)}/h</p>
         <p className="mt-2 text-sm text-mute">
-          Soit {formatEuros(net)} net par heure après la commission de service Fabrico (20 %). 1 h minimum par intervention. Le matériel acheté sur place vous est remboursé au centime.
+          Commission Fabrico de 10 % déjà déduite, avant vos cotisations et impôts. 1 h minimum par intervention. Le matériel vous est remboursé au centime. Le montant du devis est garanti sur la carte du client avant que vous commenciez.
         </p>
       </div>
 

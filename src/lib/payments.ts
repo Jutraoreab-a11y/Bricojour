@@ -2,15 +2,17 @@ import 'server-only'
 import type Stripe from 'stripe'
 import { getStripe } from './stripe'
 import { createAdminClient } from './supabase/admin'
-import { dispatchMission } from './matching'
+import { logError } from './http'
 
 /**
- * Paiement protégé, avec Stripe Connect « charges et transferts séparés » :
- *  1. Réservation : 50 € bloqués sur la carte (aucun débit), carte gardée pour la suite.
- *  2. Devis accepté sur place : débité sur le compte de Fabrico, qui garde l'argent.
- *     Le blocage sert au premier devis s'il suffit, sinon un nouveau paiement le remplace.
- *  3. Accord de versement (`released_at`) : code saisi, 48 h sans réponse, ou décision du support.
- *  4. Remboursement éventuel, puis transfert du net à l'intervenant, devis par devis.
+ * Paiement après les travaux, avec Stripe Connect « charges et transferts séparés » :
+ *  1. Demande : gratuite, aucune carte.
+ *  2. Devis (ou supplément) accepté sur place : le montant est réservé sur la carte, sans débit.
+ *  3. Accord (`released_at`) : code saisi, 48 h sans réponse, ou décision du support.
+ *  4. Débit de ce qui est dû, puis transfert du net à l'intervenant, devis par devis.
+ *     Ce qui n'est pas dû n'est jamais débité.
+ * Une réservation de carte expire au bout de 7 jours : `captureExpiring` débite avant, et
+ * Fabrico garde l'argent jusqu'à l'accord. C'est le seul cas où un remboursement est nécessaire.
  *
  * Les montants viennent exclusivement de la base. Chaque fonction peut être rejouée sans double débit.
  * Une mission test (code promo) suit les mêmes étapes sans jamais appeler Stripe.
@@ -18,38 +20,41 @@ import { dispatchMission } from './matching'
 
 type Quote = {
   id: string; mission_id: string; kind: 'initial' | 'extra'; status: 'sent' | 'paid' | 'refused' | 'replaced'
-  gross_amount: number; net_amount: number; stripe_payment_intent_id: string | null; stripe_charge_id: string | null
+  gross_amount: number; net_amount: number; captured_amount: number | null; stripe_payment_intent_id: string | null; stripe_charge_id: string | null
   stripe_refund_id: string | null; stripe_transfer_id: string | null
 }
 
 export type PayResult =
   | { state: 'paid' }
   | { state: 'action'; clientSecret: string }   // validation demandée par la banque
-  | { state: 'card'; clientSecret: string }     // carte refusée : en saisir une autre
+  | { state: 'card'; clientSecret: string; refused?: boolean } // carte à saisir (refused : la précédente est refusée)
   | { state: 'gone' }                           // devis remplacé entre-temps
 
 const chargeOf = (pi: Stripe.PaymentIntent) =>
   typeof pi.latest_charge === 'string' ? pi.latest_charge : pi.latest_charge?.id ?? null
 
-/** Carte validée par la banque : lance la recherche (webhook, page de suivi ou tâche planifiée). */
-export async function syncHold(missionId: string) {
+/** Client Stripe, créé au premier devis accepté. */
+async function customerOf(clientId: string) {
   const admin = createAdminClient()
-  const { data: m } = await admin.from('missions').select('status, stripe_payment_intent_id').eq('id', missionId).single()
-  if (m?.status !== 'pending_payment' || !m.stripe_payment_intent_id) return
-  const pi = await getStripe().paymentIntents.retrieve(m.stripe_payment_intent_id)
-  if (pi.status !== 'requires_capture') return
-  const { data } = await admin.from('missions').update({ status: 'searching' })
-    .eq('id', missionId).eq('status', 'pending_payment').select('id')
-  if (data?.length) await dispatchMission(missionId)
+  const { data: u } = await admin.from('users').select('stripe_customer_id, full_name').eq('id', clientId).single()
+  if (u?.stripe_customer_id) return u.stripe_customer_id as string
+  const { data } = await admin.auth.admin.getUserById(clientId)
+  const c = await getStripe().customers.create(
+    { email: data.user?.email, name: u?.full_name ?? undefined, metadata: { user_id: clientId } },
+    { idempotencyKey: `customer-${clientId}` },
+  )
+  const { error } = await admin.from('users').update({ stripe_customer_id: c.id }).eq('id', clientId)
+  if (error) throw error
+  return c.id
 }
 
-/** Encaisse un devis déjà réservé par `claim_quote`. */
+/** Réserve sur la carte le montant d'un devis retenu par `claim_quote`. Aucun débit. */
 export async function payQuote(quoteId: string): Promise<PayResult> {
   const admin = createAdminClient()
   const { data: q } = await admin.from('mission_quotes').select('*').eq('id', quoteId).single<Quote>()
   if (!q || q.status !== 'sent') return { state: q?.status === 'paid' ? 'paid' : 'gone' }
   const { data: m } = await admin.from('missions')
-    .select('id, is_test, client_id, stripe_payment_intent_id').eq('id', q.mission_id).single()
+    .select('id, is_test, client_id').eq('id', q.mission_id).single()
   if (!m) return { state: 'gone' }
 
   if (m.is_test) {
@@ -64,61 +69,48 @@ export async function payQuote(quoteId: string): Promise<PayResult> {
     if (error) throw error
   }
 
-  // Premier devis dans la limite du blocage : on le débite, sans nouvelle validation.
-  const holdId = m.stripe_payment_intent_id as string | null
-  if (q.kind === 'initial' && holdId && (!q.stripe_payment_intent_id || q.stripe_payment_intent_id === holdId)) {
-    const hold = await stripe.paymentIntents.retrieve(holdId)
-    if (hold.status === 'succeeded') { await link(holdId); return finalizeQuote(q.id) }
-    if (hold.status === 'requires_capture' && q.gross_amount <= hold.amount_capturable) {
-      await link(holdId) // avant le débit : une coupure ici reste rattrapable
-      await stripe.paymentIntents.capture(holdId, { amount_to_capture: q.gross_amount })
-      return finalizeQuote(q.id)
-    }
-    if (q.stripe_payment_intent_id) { await link(null); q.stripe_payment_intent_id = null }
-  }
-
+  let refused = false
   let pi = q.stripe_payment_intent_id ? await stripe.paymentIntents.retrieve(q.stripe_payment_intent_id) : null
   // Paiement précédent fermé sans débit : un nouveau est créé, avec sa propre clé.
   const closed = pi?.status === 'canceled' ? pi.id : ''
   if (!pi || closed) {
-    const [{ data: client }, { data: last }] = await Promise.all([
-      admin.from('users').select('stripe_customer_id').eq('id', m.client_id).single(),
-      admin.from('mission_quotes').select('stripe_payment_intent_id').eq('mission_id', m.id).eq('status', 'paid')
-        .not('stripe_payment_intent_id', 'is', null).order('created_at', { ascending: false }).limit(1).maybeSingle(),
-    ])
-    // Carte déjà utilisée pour cette intervention
-    const from = (last?.stripe_payment_intent_id as string | undefined) ?? holdId
-    const known = from ? (await stripe.paymentIntents.retrieve(from)).payment_method : null
+    const { data: last } = await admin.from('mission_quotes').select('stripe_payment_intent_id').eq('mission_id', m.id)
+      .eq('status', 'paid').not('stripe_payment_intent_id', 'is', null).order('created_at', { ascending: false }).limit(1).maybeSingle()
+    // Supplément : carte déjà utilisée pour cette intervention
+    const known = last?.stripe_payment_intent_id
+      ? (await stripe.paymentIntents.retrieve(last.stripe_payment_intent_id as string)).payment_method : null
     const card = typeof known === 'string' ? known : known?.id
     // Créé puis confirmé en deux temps : si la réponse se perd, aucun second paiement n'est possible.
     pi = await stripe.paymentIntents.create({
       amount: q.gross_amount,
       currency: 'eur',
-      customer: client?.stripe_customer_id ?? undefined,
+      customer: await customerOf(m.client_id),
+      capture_method: 'manual', // réservé maintenant, débité après les travaux
       payment_method_types: ['card'],
       setup_future_usage: 'on_session',
       transfer_group: m.id,
       description: q.kind === 'initial' ? 'Devis Fabrico' : 'Supplément Fabrico',
       metadata: { quote_id: q.id, quote_mission: m.id },
-    }, { idempotencyKey: `quote-${q.id}${closed}` })
+    }, { idempotencyKey: `accept-${q.id}${closed}` })
     await link(pi.id)
     if (card && pi.status === 'requires_payment_method') {
       try {
         pi = await stripe.paymentIntents.confirm(pi.id, { payment_method: card, use_stripe_sdk: true })
       } catch {
+        refused = true
         pi = await stripe.paymentIntents.retrieve(pi.id) // refus de la banque : autre carte
       }
     }
   }
 
-  if (pi.status === 'succeeded') return finalizeQuote(q.id)
+  if (pi.status === 'requires_capture') return finalizeQuote(q.id)
   if (pi.status === 'requires_action' && pi.client_secret) return { state: 'action', clientSecret: pi.client_secret }
   await admin.from('mission_quotes').update({ paying_at: null }).eq('id', q.id).eq('status', 'sent')
-  if (pi.status === 'requires_payment_method' && pi.client_secret) return { state: 'card', clientSecret: pi.client_secret }
-  throw new Error(`Paiement du devis impossible (${pi.status})`)
+  if (pi.status === 'requires_payment_method' && pi.client_secret) return { state: 'card', clientSecret: pi.client_secret, refused }
+  throw new Error(`Réservation du devis impossible (${pi.status})`)
 }
 
-/** Vérifie auprès de Stripe qu'un devis est payé, et l'enregistre. Rend l'argent si le devis n'est plus valable. */
+/** Vérifie auprès de Stripe que le montant d'un devis est réservé, et l'enregistre. Libère la carte si le devis n'est plus valable. */
 export async function finalizeQuote(quoteId: string): Promise<PayResult> {
   const admin = createAdminClient()
   const { data: q } = await admin.from('mission_quotes').select('*').eq('id', quoteId).single<Quote>()
@@ -128,46 +120,70 @@ export async function finalizeQuote(quoteId: string): Promise<PayResult> {
 
   const stripe = getStripe()
   const pi = await stripe.paymentIntents.retrieve(q.stripe_payment_intent_id)
-  if (pi.status !== 'succeeded') {
+  if (pi.status !== 'requires_capture') {
     if (pi.status === 'requires_action' && pi.client_secret) return { state: 'action', clientSecret: pi.client_secret }
-    if (pi.status === 'requires_payment_method' && pi.client_secret) return { state: 'card', clientSecret: pi.client_secret }
+    if (pi.status === 'requires_payment_method' && pi.client_secret) return { state: 'card', clientSecret: pi.client_secret, refused: true }
     return { state: 'gone' }
   }
-  if (pi.amount_received !== q.gross_amount) throw new Error(`Montant reçu (${pi.amount_received}) différent du devis (${q.gross_amount})`)
+  if (pi.amount_capturable !== q.gross_amount) throw new Error(`Montant réservé (${pi.amount_capturable}) différent du devis (${q.gross_amount})`)
 
   const { data: ok, error } = await admin.rpc('mark_quote_paid', { p_quote_id: q.id, p_payment_intent: pi.id, p_charge: chargeOf(pi) })
   if (error) throw error
-  if (!ok) {
-    await stripe.refunds.create({ payment_intent: pi.id, metadata: { quote_id: q.id } }, { idempotencyKey: `void-${q.id}` })
-    return { state: 'gone' }
-  }
-  if (q.kind === 'initial') {
-    const { data: m } = await admin.from('missions').select('stripe_payment_intent_id').eq('id', q.mission_id).single()
-    if (m?.stripe_payment_intent_id !== pi.id) await releasePayment(m?.stripe_payment_intent_id ?? null)
-  }
+  if (!ok) { await stripe.paymentIntents.cancel(pi.id); return { state: 'gone' } }
   return { state: 'paid' }
 }
 
 /**
- * Avant de changer, refuser ou retirer un devis : ferme son paiement en cours.
- * Renvoie false si le client vient de payer (le devis est alors enregistré comme payé).
+ * Avant de changer, refuser ou retirer un devis : ferme sa réservation en cours.
+ * Renvoie false si le client vient d'accepter (le devis est alors enregistré comme accepté).
  */
 export async function closeQuotePayment(missionId: string) {
-  const admin = createAdminClient()
-  const { data: q } = await admin.from('mission_quotes').select('id, stripe_payment_intent_id, missions(stripe_payment_intent_id)')
+  const { data: q } = await createAdminClient().from('mission_quotes').select('id, stripe_payment_intent_id')
     .eq('mission_id', missionId).eq('status', 'sent').not('stripe_payment_intent_id', 'is', null).maybeSingle()
   if (!q) return true
   const stripe = getStripe()
-  const id = q.stripe_payment_intent_id as string
-  const pi = await stripe.paymentIntents.retrieve(id)
-  if (pi.status === 'succeeded') { await finalizeQuote(q.id); return false }
-  const holdId = (q.missions as unknown as { stripe_payment_intent_id: string | null } | null)?.stripe_payment_intent_id
-  if (id === holdId) await admin.from('mission_quotes').update({ stripe_payment_intent_id: null }).eq('id', q.id)
-  else if (pi.status !== 'canceled') await stripe.paymentIntents.cancel(id)
+  const pi = await stripe.paymentIntents.retrieve(q.stripe_payment_intent_id as string)
+  if (pi.status === 'requires_capture') return (await finalizeQuote(q.id)).state !== 'paid'
+  if (pi.status !== 'canceled') await stripe.paymentIntents.cancel(pi.id)
   return true
 }
 
-/** Rembourse et verse selon l'accord donné. */
+/** Débite un devis garanti, en tout ou en partie. Le reste de la réservation est libéré par Stripe. */
+async function captureQuote(q: Quote, amount: number) {
+  const stripe = getStripe()
+  let pi = await stripe.paymentIntents.retrieve(q.stripe_payment_intent_id!)
+  if (pi.status === 'requires_capture') {
+    pi = amount > 0
+      ? await stripe.paymentIntents.capture(pi.id, { amount_to_capture: amount }, { idempotencyKey: `capture-${q.id}-${amount}` })
+      : await stripe.paymentIntents.cancel(pi.id)
+  }
+  if (pi.status !== 'succeeded' && !(pi.status === 'canceled' && amount === 0)) {
+    throw new Error(`Débit impossible (${pi.status}) : la réservation de la carte a expiré ou a été annulée`)
+  }
+  q.captured_amount = pi.status === 'succeeded' ? pi.amount_received : 0
+  q.stripe_charge_id = chargeOf(pi) ?? q.stripe_charge_id
+  const { error } = await createAdminClient().from('mission_quotes')
+    .update({ captured_amount: q.captured_amount, stripe_charge_id: q.stripe_charge_id }).eq('id', q.id)
+  if (error) throw error
+}
+
+/** Avant l'expiration d'une réservation (7 jours), débite et garde l'argent, par exemple pendant un litige. */
+export async function captureExpiring() {
+  const admin = createAdminClient()
+  const { data } = await admin.from('mission_quotes').select('*, missions!inner(is_test, status)')
+    .eq('status', 'paid').is('captured_amount', null).eq('missions.is_test', false)
+    .in('missions.status', ['in_progress', 'awaiting_validation', 'disputed'])
+    .lt('answered_at', new Date(Date.now() - 6 * 24 * 3600_000).toISOString())
+  for (const q of (data ?? []) as Quote[]) {
+    try {
+      await captureQuote(q, q.gross_amount)
+      await admin.from('transactions').update({ status: 'captured', captured_at: new Date().toISOString() })
+        .eq('mission_id', q.mission_id).eq('status', 'pending_capture')
+    } catch (e) { logError(`débit ${q.id}`, e) }
+  }
+}
+
+/** Débite ce qui est dû, rend le reste, puis verse l'intervenant, selon l'accord donné. */
 export async function settleMission(missionId: string) {
   const admin = createAdminClient()
   const { data: t } = await admin
@@ -198,38 +214,42 @@ export async function settleMission(missionId: string) {
 
   const { data } = await admin.from('mission_quotes').select('*').eq('mission_id', missionId).eq('status', 'paid').order('created_at')
   const quotes = (data ?? []) as Quote[]
-  if (!quotes.length) return fail('Aucun devis payé')
+  if (!quotes.length) return fail('Aucun devis accepté')
 
-  // Répartit un total sur les devis, au centime près (le dernier prend le reste).
-  const spread = (total: number, whole: number, part: (q: Quote) => number) => {
-    let left = total
-    return quotes.map((q, i) => {
-      const share = i === quotes.length - 1 ? left : Math.min(left, Math.floor((total * part(q)) / whole))
-      left -= share
-      return share
-    })
-  }
   const stripe = getStripe()
 
-  const refunds = spread(t.refund_amount, t.gross_amount, (q) => q.gross_amount)
-  for (const [i, q] of quotes.entries()) {
-    if (!refunds[i] || q.stripe_refund_id) continue
-    const refund = await stripe.refunds.create(
-      { payment_intent: q.stripe_payment_intent_id!, amount: Math.min(refunds[i], q.gross_amount), metadata: { mission_id: missionId } },
-      { idempotencyKey: `refund-${q.id}` },
-    )
-    if (refund.status === 'failed' || refund.status === 'canceled') return fail(`Remboursement refusé (${refund.status})`)
-    const { error } = await admin.from('mission_quotes').update({ stripe_refund_id: refund.id }).eq('id', q.id)
-    if (error) throw error
-    await save({ stripe_refund_id: refund.id })
+  // Dû par le client : le premier devis d'abord, puis les suppléments.
+  let owed = t.gross_amount - t.refund_amount
+  for (const q of quotes) {
+    let due = Math.min(owed, q.gross_amount)
+    owed -= due
+    if (due < 50) due = 0 // sous le minimum de Stripe : offert au client, pris sur la marge
+    if (q.captured_amount === null) {
+      try { await captureQuote(q, due) } catch (e) { return fail(e instanceof Error ? e.message : 'Débit impossible') }
+    }
+    const back = q.captured_amount! - due
+    if (back > 0 && !q.stripe_refund_id) {
+      const refund = await stripe.refunds.create(
+        { payment_intent: q.stripe_payment_intent_id!, amount: back, metadata: { mission_id: missionId } },
+        { idempotencyKey: `refund-${q.id}` },
+      )
+      if (refund.status === 'failed' || refund.status === 'canceled') return fail(`Remboursement refusé (${refund.status})`)
+      const { error } = await admin.from('mission_quotes').update({ stripe_refund_id: refund.id }).eq('id', q.id)
+      if (error) throw error
+      await save({ stripe_refund_id: refund.id, refunded_at: now() })
+    }
+    q.captured_amount = due // somme réellement disponible pour l'intervenant
   }
-  if (t.refund_amount > 0 && !t.refunded_at) await save({ refunded_at: now() })
+  if (!t.captured_at && quotes.some((q) => q.captured_amount)) await save({ status: 'captured', captured_at: now() })
   if (payout === 0) return save({ status: 'refunded' })
 
   const destination = (t.provider as { stripe_account_id: string | null } | null)?.stripe_account_id
   if (!destination) return fail('Compte de versement de l’intervenant manquant')
 
-  const payouts = spread(payout, t.net_provider_payout, (q) => q.net_amount)
+  // Un versement ne peut pas dépasser le débit auquel il est rattaché.
+  let left = payout
+  const payouts = quotes.map((q) => { const x = Math.min(left, q.captured_amount ?? 0); left -= x; return x })
+  if (left > 0) return fail('Débit insuffisant pour verser l’intervenant')
   let lastTransfer = t.stripe_transfer_id as string | null
   // Stripe rejoue un refus tant que la clé est la même : elle change après un refus certain,
   // jamais après une coupure réseau (le versement a pu partir).
@@ -262,7 +282,7 @@ export async function settleMission(missionId: string) {
   await save({ status: 'transferred', stripe_transfer_id: lastTransfer, transferred_at: now() })
 }
 
-/** Libère l'empreinte bancaire d'une mission annulée. */
+/** Libère le blocage d'une ancienne réservation (avant le paiement après travaux). */
 export async function releasePayment(paymentIntentId: string | null) {
   if (!paymentIntentId) return
   try {

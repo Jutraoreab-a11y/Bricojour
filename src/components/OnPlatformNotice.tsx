@@ -13,14 +13,14 @@ export default function OnPlatformNotice({ audience, supportEmail, className = '
         <>
           <p className="font-bold">Payez uniquement sur Fabrico</p>
           <p className="mt-1">
-            C’est ce qui garde votre argent protégé jusqu’à votre confirmation, vous permet de signaler un problème et vous fait gagner des points fidélité. Un paiement en direct vous fait perdre tout cela.{report}
+            C’est ce qui vous permet de payer après les travaux, de signaler un problème et de gagner des points fidélité. Un paiement en direct vous fait perdre tout cela.{report}
           </p>
         </>
       ) : (
         <>
           <p className="font-bold">Encaissez uniquement via Fabrico</p>
           <p className="mt-1">
-            Demander ou accepter un paiement en direct d’un client rencontré ici entraîne la suspension du compte (conditions générales, article 13). Payées sur Fabrico, vos missions comptent pour votre note et l’argent est encaissé par Fabrico avant de vous être versé.
+            Demander ou accepter un paiement en direct d’un client rencontré ici entraîne la suspension du compte (conditions générales, article 13). Payées sur Fabrico, vos missions comptent pour votre note et le montant est garanti avant que vous commenciez.
           </p>
         </>
       )}

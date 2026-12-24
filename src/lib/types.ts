@@ -43,9 +43,9 @@ export type Mission = {
   material_photo_path: string | null
   material_status: 'none' | 'pending' | 'approved' | 'rejected'
   labor_cents: number
-  platform_fee_cents: number
-  worker_payout_cents: number
-  authorized_amount_cents: number | null
+  blocked_at: string | null
+  blocked_reason: string | null
+  removed_reason: string | null
   stripe_payment_intent_id: string | null
   stripe_transfer_id: string | null
   created_at: string
@@ -78,6 +78,7 @@ export type Expense = {
   status: 'pending' | 'approved' | 'rejected'
 }
 
+/** `paid` = accepté et garanti sur la carte ; le débit a lieu après les travaux. */
 type QuoteBase = {
   id: string
   kind: 'initial' | 'extra'

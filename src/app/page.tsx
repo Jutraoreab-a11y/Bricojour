@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { APP_NAME } from '@/lib/config'
 import Logo from '@/components/Logo'
+import { clientHourly, formatEuros } from '@/lib/money'
 import { FALLBACK_CATEGORIES, getPlatformRating } from '@/lib/catalog'
 import { LEGAL_LINKS } from '@/components/LegalFooter'
 import PrelaunchBanner from '@/components/PrelaunchBanner'
@@ -12,7 +13,8 @@ import Estimator from '@/components/Estimator'
 // Page publique : aucune connexion requise, rendue en statique et rafraîchie toutes les 10 min.
 export const revalidate = 600
 
-const RATE = 2500
+/** Prix client tout compris : le seul affiché ici. */
+const HOURLY = formatEuros(clientHourly(2500))
 
 const SERVICES = [
   { slug: 'plomberie-surface', name: 'Plomberie de surface', examples: 'Joint, siphon, flexible, robinet', Icon: DropIcon },
@@ -22,27 +24,27 @@ const SERVICES = [
 ]
 
 const STEPS = [
-  { title: 'Décrivez le problème', text: 'Quelques mots, une photo si vous voulez, votre adresse. Le prix estimé s’affiche avant de payer.' },
+  { title: 'Décrivez le problème', text: 'Quelques mots, une photo si vous voulez, votre adresse. Publier votre demande est gratuit, sans carte bancaire.' },
   { title: 'Un intervenant proche accepte', text: 'Vous échangez avec lui dans l’application jusqu’à son arrivée.' },
-  { title: 'Vous validez le devis, puis le travail', text: 'Vous payez Fabrico sur place, avant les travaux. À la fin, votre code débloque l’argent de l’intervenant.' },
+  { title: 'Vous validez le devis, puis le travail', text: 'Rien n’est débité avant la fin. Quand c’est réparé, vous donnez votre code et le paiement part.' },
 ]
 
 const CLIENT_BENEFITS = [
-  { title: 'Votre argent est protégé', text: 'Vous payez Fabrico, jamais l’intervenant. L’argent est gardé jusqu’à la fin des travaux.', Icon: ShieldIcon },
+  { title: 'Vous payez après les travaux', text: 'Rien à payer pour publier, rien à avancer. Votre carte est débitée quand le travail est fait.', Icon: ShieldIcon },
   { title: 'Un devis sur place, sans surprise', text: 'Un tarif horaire fixe. Rien n’est ajouté sans votre accord.', Icon: TagIcon },
   { title: 'Des points à chaque intervention', text: '1 € payé = 1 point. Dès 100 points, −10 % sur la suivante.', Icon: GiftIcon },
 ]
 
 const PRO_BENEFITS = [
-  { title: 'Paiement sécurisé', text: `${(RATE * 0.8) / 100} € net par heure, commission déduite. Le client paie avant que vous commenciez.`, Icon: CoinsIcon },
+  { title: 'Paiement sécurisé', text: 'Le montant du devis est garanti sur la carte du client avant que vous commenciez.', Icon: CoinsIcon },
   { title: 'Libre de vos horaires', text: 'Vous passez disponible quand vous voulez et choisissez vos missions.', Icon: SlidersIcon },
-  { title: 'Un décompte clair', text: 'Chaque heure, la commission et le matériel sont détaillés.', Icon: ReceiptIcon },
+  { title: 'Un décompte clair', text: 'Vous voyez ce que vous gagnez avant d’accepter chaque mission.', Icon: ReceiptIcon },
 ]
 
 const FAQ = [
-  { q: 'Quand ma carte est-elle débitée ?', a: 'Sur place, quand vous acceptez le devis. À la réservation, 50 € sont seulement bloqués, sans débit.' },
-  { q: 'Et si personne n’accepte ma demande ?', a: 'Sans réponse au bout de 4 heures, la demande est annulée et les 50 € bloqués sont libérés.' },
-  { q: 'Et si le travail ne me convient pas ?', a: 'Répondez « Insatisfait » dans les 48 h : l’argent reste gardé par Fabrico, et notre équipe peut vous rembourser en tout ou en partie.' },
+  { q: 'Quand ma carte est-elle débitée ?', a: 'Après les travaux, quand vous confirmez que tout va bien, ou 48 h après la fin sans signalement de votre part. Publier une demande ne demande aucune carte. Quand vous acceptez le devis sur place, le montant est seulement réservé sur votre carte.' },
+  { q: 'Et si personne n’accepte ma demande ?', a: 'Sans réponse au bout de 4 heures, la demande s’annule toute seule. Vous n’avez rien à payer.' },
+  { q: 'Et si le travail ne me convient pas ?', a: 'Répondez « Insatisfait » dans les 48 h : le paiement est suspendu, et notre équipe peut l’annuler en tout ou en partie.' },
   { q: 'Quand l’intervenant est-il payé ?', a: 'Quand il saisit le code que vous lui donnez à la fin. Sans réponse de votre part, le versement part automatiquement au bout de 48 h.' },
   { q: 'Quels travaux ne sont pas proposés ?', a: 'Le gros œuvre, le gaz, le tableau électrique et les travaux en hauteur.' },
 ]
@@ -71,7 +73,7 @@ export default async function Landing() {
           <div>
             <h1 className="display text-[clamp(2.6rem,5.2vw,4.75rem)]">Cassé ce matin, réparé aujourd’hui.</h1>
             <p className="mt-6 max-w-[34rem] text-lg text-mute lg:text-xl">
-              La fuite sous l’évier, l’étagère à fixer, la prise qui pend : demandez un bricoleur vérifié pour le jour même, à {RATE / 100} € de l’heure.
+              La fuite sous l’évier, l’étagère à fixer, la prise qui pend : demandez un bricoleur vérifié pour le jour même, à {HOURLY} de l’heure, tout compris hors matériel.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link href="/reserver" className="btn-primary sm:w-auto sm:px-8">{book}</Link>
@@ -80,7 +82,7 @@ export default async function Landing() {
             <LandingLogin />
             <ul className="mt-7 flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold text-mute" aria-label="Nos garanties">
               {[
-                { label: 'Argent gardé jusqu’à votre OK', Icon: ShieldIcon },
+                { label: 'Vous payez après les travaux', Icon: ShieldIcon },
                 { label: 'Intervenants vérifiés', Icon: BadgeIcon },
                 ...(insured ? [{ label: 'Assurance RC Pro', Icon: UmbrellaIcon }] : []),
               ].map(({ label, Icon }) => (
@@ -103,7 +105,7 @@ export default async function Landing() {
                   <span className="grid h-12 w-12 place-items-center rounded-full bg-raised text-hiviz"><Icon className="h-6 w-6" /></span>
                   <span className="mt-5 text-lg font-bold">{name}</span>
                   <span className="mt-1 flex-1 text-mute">{examples}</span>
-                  <span className="mt-5 font-bold">{RATE / 100} €/h <span className="text-sm font-normal text-mute">+ 20 % de frais</span></span>
+                  <span className="mt-5 font-bold">{HOURLY}/h</span>
                 </Link>
               </li>
             ))}
@@ -145,8 +147,8 @@ export default async function Landing() {
           <div className="mx-auto grid max-w-[1200px] gap-8 px-5 py-16 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] lg:px-10 lg:py-20">
             <div>
               <h2 id="faq-title" className="display text-3xl lg:text-[2.6rem]">Avant de vous lancer</h2>
-              <p className="mt-3 text-mute">Le détail des frais, côté particulier comme côté intervenant, est public.</p>
-              <Link href="/pricing" className="mt-3 inline-flex min-h-11 items-center font-semibold text-plaster underline underline-offset-4">Voir les tarifs</Link>
+              <p className="mt-3 text-mute">Les réponses aux questions qu’on nous pose le plus.</p>
+              <Link href="/aide" className="mt-3 inline-flex min-h-11 items-center font-semibold text-plaster underline underline-offset-4">Une autre question ? Écrivez-nous</Link>
             </div>
             <div className="divide-y divide-line border-y border-line">
               {FAQ.map((f) => (

@@ -1,8 +1,6 @@
 import { createClient, supabaseConfigured } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { getStripe } from '@/lib/stripe'
 import { dispatchMission } from '@/lib/matching'
-import { HOLD_CENTS } from '@/lib/config'
 import { isTestCode } from '@/lib/promo'
 import { TERMS_VERSION } from '@/lib/legal'
 import { bookingsOpen } from '@/lib/launch'
@@ -10,7 +8,7 @@ import { errorMessage, json, rateLimited, tooMany } from '@/lib/http'
 
 const SLOTS = ['asap', 'morning', 'afternoon', 'evening']
 
-/** Crée la mission puis bloque 50 € sur la carte (aucun débit). Avec le code de test, aucune carte n'est demandée. */
+/** Publie une demande : gratuit et sans carte. Le client ne paie qu'une fois les travaux faits. */
 export async function POST(req: Request) {
   if (!bookingsOpen()) {
     return json({ message: 'Les réservations ne sont pas encore ouvertes. Revenez très bientôt.' }, 503)
@@ -63,49 +61,13 @@ export async function POST(req: Request) {
   }).select('id').single()
   if (error || !mission) return json({ message: errorMessage(error) }, 400)
 
-  if (isTest) {
-    const admin = createAdminClient()
-    const { error: testError } = await admin.from('missions').update({ is_test: true, status: 'searching' }).eq('id', mission.id)
-    if (testError) return json({ message: errorMessage(testError) }, 400)
-    await dispatchMission(mission.id)
-    return json({ missionId: mission.id, test: true })
-  }
-
   // Réduction fidélité demandée : vérifiée en base (100 points requis), invisible pour l'intervenant
-  if (b.useLoyalty === true) {
-    await supabase.rpc('use_loyalty_discount', { p_mission_id: mission.id })
-  }
+  if (!isTest && b.useLoyalty === true) await supabase.rpc('use_loyalty_discount', { p_mission_id: mission.id })
 
-  try {
-    const admin = createAdminClient()
-    const stripe = getStripe()
-    const { data: profile } = await admin.from('users').select('stripe_customer_id, full_name').eq('id', user.id).single()
-    let customer = profile?.stripe_customer_id as string | null
-    if (!customer) {
-      const c = await stripe.customers.create({ email: user.email, name: profile?.full_name ?? undefined, metadata: { user_id: user.id } })
-      customer = c.id
-      await admin.from('users').update({ stripe_customer_id: customer }).eq('id', user.id)
-    }
-
-    const amount = HOLD_CENTS
-    const pi = await stripe.paymentIntents.create({
-      amount,
-      currency: 'eur',
-      customer,
-      capture_method: 'manual',
-      payment_method_types: ['card'],
-      setup_future_usage: 'on_session', // le devis se paie ensuite d'un glissement
-      transfer_group: mission.id,
-      description: `Intervention ${cat.name}`,
-      metadata: { mission_id: mission.id },
-    }, { idempotencyKey: `mission-${mission.id}` })
-
-    const { error: linkError } = await admin.from('missions')
-      .update({ stripe_payment_intent_id: pi.id, authorized_amount_cents: amount }).eq('id', mission.id)
-    if (linkError) throw linkError // sans ce lien, l'intervention ne pourrait jamais être encaissée
-    return json({ missionId: mission.id, clientSecret: pi.client_secret, amount })
-  } catch (e) {
-    await createAdminClient().from('missions').update({ status: 'cancelled', cancelled_at: new Date().toISOString() }).eq('id', mission.id)
-    return json({ message: `Paiement indisponible. ${errorMessage(e)}` }, 502)
-  }
+  // Les intervenants proches sont prévenus tout de suite.
+  const admin = createAdminClient()
+  const { error: openError } = await admin.from('missions').update({ is_test: isTest, status: 'searching' }).eq('id', mission.id)
+  if (openError) return json({ message: errorMessage(openError) }, 400)
+  await dispatchMission(mission.id)
+  return json({ missionId: mission.id })
 }

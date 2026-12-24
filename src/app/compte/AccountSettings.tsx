@@ -24,6 +24,22 @@ export default function AccountSettings({ userId, email, name, role, newPassword
   const [nameNote, setNameNote] = useState<Note>(null)
   const [passNote, setPassNote] = useState<Note>(null)
   const [endNote, setEndNote] = useState<Note>(null)
+  const [newEmail, setNewEmail] = useState('')
+  const [mailPass, setMailPass] = useState('')
+  const [mailNote, setMailNote] = useState<Note>(null)
+  const [deleting, setDeleting] = useState(false)
+  const isAdmin = role === 'admin'
+
+  async function saveEmail(e: React.FormEvent) {
+    e.preventDefault()
+    setBusy('email'); setMailNote(null)
+    try {
+      const res = await fetch('/api/account/email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: newEmail, current: mailPass }) })
+      const data = await res.json().catch(() => ({}))
+      setMailNote(res.ok ? { ok: true, text: `Ouvrez le lien envoyé à ${newEmail.trim()}. L’adresse actuelle reste valable jusque-là.` } : { ok: false, text: data.message ?? 'Changement impossible. Réessayez.' })
+    } catch { setMailNote({ ok: false, text: 'Pas de connexion internet. Réessayez.' }) }
+    setBusy('')
+  }
 
   async function saveName(e: React.FormEvent) {
     e.preventDefault()
@@ -58,7 +74,8 @@ export default function AccountSettings({ userId, email, name, role, newPassword
   }
 
   async function remove() {
-    if (!window.confirm('Supprimer définitivement votre compte ? Cette action est irréversible.')) return
+    if (!deleting) { setDeleting(true); setEndNote({ ok: false, text: 'La suppression est définitive. Touchez encore pour confirmer.' }); return }
+    setDeleting(false)
     setBusy('delete'); setEndNote(null)
     try {
       const res = await fetch('/api/account/delete', { method: 'POST' })
@@ -87,12 +104,23 @@ export default function AccountSettings({ userId, email, name, role, newPassword
 
   return (
     <div>
-      <h1 className="display text-4xl lg:text-5xl">Mon compte</h1>
+      <h1 className="display text-4xl lg:text-5xl">{isAdmin ? 'Mes accès' : 'Mon compte'}</h1>
       <p className="mt-2 break-words text-mute">{email} <span aria-hidden>·</span> {ROLE[role] ?? ROLE.client}</p>
 
       <div className="mt-6 grid items-start gap-4 lg:mt-9 lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:gap-6">
       {newPassword && password}
 
+      {isAdmin ? (
+      <form onSubmit={saveEmail} className="sheet" noValidate>
+        <h2 className="text-lg font-bold">Adresse de connexion</h2>
+        <p className="mt-1 text-sm text-mute">Choisissez d’abord un mot de passe : le bouton Google ne marchera qu’avec un compte Google portant la nouvelle adresse.</p>
+        <label htmlFor="new-email" className="label mt-4">Nouvelle adresse e-mail</label>
+        <input id="new-email" type="email" className="field" autoComplete="email" maxLength={254} value={newEmail} onChange={(e) => { setNewEmail(e.target.value); setMailNote(null) }} />
+        <div className="mt-4"><PasswordField id="mail-pass" label="Votre mot de passe" autoComplete="current-password" value={mailPass} onChange={setMailPass} /></div>
+        <Status note={mailNote} />
+        <button className="btn-dark mt-4" disabled={!!busy || !newEmail.trim()}>{busy === 'email' ? 'Envoi…' : 'Changer l’adresse'}</button>
+      </form>
+      ) : (
       <form onSubmit={saveName} className="sheet" noValidate>
         <h2 className="text-lg font-bold">Votre nom</h2>
         <p className="mt-1 text-sm text-mute">Visible par la personne avec qui vous avez une intervention.</p>
@@ -101,6 +129,7 @@ export default function AccountSettings({ userId, email, name, role, newPassword
         <Status note={nameNote} />
         <button className="btn-dark mt-4" disabled={!!busy}>{busy === 'name' ? 'Enregistrement…' : 'Enregistrer le nom'}</button>
       </form>
+      )}
 
       {!newPassword && password}
 
@@ -110,10 +139,12 @@ export default function AccountSettings({ userId, email, name, role, newPassword
           <form action="/auth/signout" method="post"><button className="btn-ghost">Me déconnecter</button></form>
           <button className="btn-ghost" disabled={!!busy} onClick={closeOthers}>{busy === 'others' ? 'Un instant…' : 'Fermer mes autres appareils'}</button>
         </div>
+        {!isAdmin && <>
         <a href="/api/account/export" download className="btn-ghost mt-2">Télécharger mes données</a>
         <button className="mt-4 min-h-11 text-sm font-semibold text-alert underline underline-offset-4" disabled={!!busy} onClick={remove}>
-          {busy === 'delete' ? 'Suppression…' : 'Supprimer mon compte'}
+          {busy === 'delete' ? 'Suppression…' : deleting ? 'Oui, supprimer définitivement' : 'Supprimer mon compte'}
         </button>
+        </>}
         <Status note={endNote} />
       </section>
       </div>

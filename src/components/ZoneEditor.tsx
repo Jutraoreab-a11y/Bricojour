@@ -50,6 +50,12 @@ export default function ZoneEditor({ address, radiusKm, goOnline, onSaved }: {
       <input id="radius" type="range" min={2} max={MAX_RADIUS_KM} step={1} value={radius} className="mt-1 h-11 w-full accent-hiviz"
         onChange={(e) => { setRadius(Number(e.target.value)); setMsg(null) }} />
       <div className="flex justify-between text-xs text-mute" aria-hidden><span>2 km</span><span>{MAX_RADIUS_KM} km</span></div>
+      <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Rayons courants">
+        {[5, 10, 25, 50, MAX_RADIUS_KM].map((km) => (
+          <button key={km} type="button" aria-pressed={radius === km} onClick={() => { setRadius(km); setMsg(null) }}
+            className={`min-h-11 rounded-full border-2 px-4 text-sm font-semibold ${radius === km ? 'border-hiviz bg-hiviz text-night' : 'border-line'}`}>{km} km</button>
+        ))}
+      </div>
       {msg && <p className={msg.ok ? 'mt-3 text-sm font-semibold text-ok' : 'error'} role="status">{msg.text}</p>}
       <button type="button" className={`${goOnline ? 'btn-primary' : 'btn-dark'} mt-4`} disabled={busy} onClick={save}>
         {busy ? 'Enregistrement…' : goOnline ? 'Enregistrer et me rendre disponible' : 'Enregistrer ma zone'}

@@ -4,7 +4,8 @@ export const LEGAL_LINKS = [
   { href: '/terms', label: 'CGU et CGV' },
   { href: '/privacy', label: 'Confidentialité' },
   { href: '/legal', label: 'Mentions légales' },
-  { href: '/pricing', label: 'Transparence des tarifs' },
+  { href: '/pricing', label: 'Nos prix' },
+  { href: '/aide', label: 'Aide et contact' },
 ] as const
 
 export default function LegalFooter({ className = '' }: { className?: string }) {

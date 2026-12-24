@@ -4,7 +4,7 @@
 //  - [[ ... ]]    : passage affiché seulement si toutes ses {{cles}} sont renseignées ;
 //  - { when }     : paragraphe affiché seulement avec ('insured') ou sans ('uninsured') contrat d'assurance.
 
-export const TERMS_VERSION = '2026-12-24'
+export const TERMS_VERSION = '2026-12-24T18:00:00+01:00'
 
 export type LegalParagraph = string | string[] | { when: 'insured' | 'uninsured'; text: string }
 export type LegalSection = { h: string; p: LegalParagraph[] }
@@ -94,9 +94,8 @@ export const LEGAL_DOCS: Record<'mentions' | 'conditions' | 'confidentialite', L
       {
         "h": "4. Prix",
         "p": [
-          "Main-d’œuvre : 25 € de l’heure, décomptée au quart d’heure, avec un minimum facturé d’une heure par intervention.",
-          "Frais de service et de mise en relation : 20 % du montant de la main-d’œuvre, ajoutés au prix payé par le client. Ils rémunèrent la mise en relation et la protection du paiement.",
-          "Commission de service Fabrico : 20 % du montant de la main-d’œuvre, retenus sur la somme reversée à l’intervenant.",
+          "Main-d’œuvre : au tarif horaire affiché avant la publication de la demande, décomptée au quart d’heure, avec un minimum d’une heure par intervention.",
+          "Rémunération de Fabrico : des frais de service sont compris dans le prix payé par le client et une commission est retenue sur la somme versée à l’intervenant. Chacun voit le taux et le montant qui le concernent dans son espace, avant de s’engager : le client avant de publier puis avant d’accepter un devis, l’intervenant avant d’accepter une mission puis avant d’envoyer un devis.",
           "Matériel : le matériel nécessaire figure dans le devis ou dans un supplément, au prix coûtant et sans frais. Le client l’accepte avant qu’il soit facturé et peut demander le justificatif.",
           "[[{{regime_tva}}.]]"
         ]
@@ -104,36 +103,35 @@ export const LEGAL_DOCS: Record<'mentions' | 'conditions' | 'confidentialite', L
       {
         "h": "5. Réservation et paiement protégé",
         "p": [
-          "Tout paiement passe par Fabrico, jamais directement entre le client et l’intervenant. L’intervenant charge Fabrico d’encaisser le prix en son nom : le client qui a payé Fabrico a payé l’intervenant.",
+          "Tout paiement passe par Fabrico, jamais directement entre le client et l’intervenant. L’intervenant charge Fabrico d’encaisser le prix en son nom : le client qui a payé Fabrico a payé l’intervenant. Publier une demande est gratuit et ne demande aucune carte.",
           [
-            "Réservation : 50 € sont bloqués sur la carte du client, sans débit, et la carte est gardée par Stripe pour payer le devis.",
-            "Devis : sur place, l’intervenant indique le temps et le matériel nécessaires. Le client accepte et paie avant le début des travaux ; le montant bloqué y contribue ou est libéré. S’il refuse, rien n’est débité.",
-            "Supplément : tout ajout de temps ou de matériel fait l’objet d’une nouvelle proposition, payée seulement si le client l’accepte.",
-            "Protection : l’argent est gardé sur le compte de paiement de Fabrico chez Stripe. L’intervenant ne le reçoit pas encore.",
-            "Versement : l’intervenant est payé, commission déduite, quand il saisit le code remis par le client satisfait ou, sans signalement, 48 heures après la fin déclarée des travaux."
+            "Devis : sur place, l’intervenant indique le temps et le matériel nécessaires. Si le client l’accepte, le montant est réservé sur sa carte, sans être débité, et la carte est gardée par Stripe le temps de l’intervention. S’il refuse, il ne doit rien.",
+            "Supplément : tout ajout de temps ou de matériel fait l’objet d’une nouvelle proposition, ajoutée et réservée seulement si le client l’accepte.",
+            "Débit : la carte du client est débitée après les travaux, quand l’intervenant saisit le code remis par le client satisfait ou, sans signalement, 48 heures après la fin déclarée des travaux.",
+            "Versement : l’intervenant est payé aussitôt après ce débit, commission déduite."
           ],
-          "Si aucun intervenant n’accepte la demande dans les 4 heures, si l’intervenant n’a pas démarré dans les 24 heures suivant son acceptation, ou si aucun devis n’est payé dans les 72 heures suivant son arrivée, la demande est annulée et la carte libérée sans frais. Si une intervention payée n’est pas déclarée terminée dans ces 72 heures, le client est invité à confirmer ou à signaler un problème sous 48 heures.",
-          "Le délai d’affichage d’une libération ou d’un remboursement dépend de la banque du client. Fabrico n’a jamais accès au numéro de carte."
+          "Si aucun intervenant n’accepte la demande dans les 4 heures, si l’intervenant n’a pas démarré dans les 24 heures suivant son acceptation, ou si aucun devis n’est accepté dans les 72 heures suivant son arrivée, la demande est annulée sans frais. Si une intervention dont le devis est accepté n’est pas déclarée terminée dans ces 72 heures, le client est invité à confirmer ou à signaler un problème sous 48 heures.",
+          "Une réservation de carte expire au bout de quelques jours. Si l’examen d’un signalement dure plus de 6 jours après l’accord sur le devis, le montant est débité et gardé par Fabrico jusqu’à la décision. Le délai d’affichage d’une libération ou d’un remboursement dépend de la banque du client. Fabrico n’a jamais accès au numéro de carte."
         ]
       },
       {
         "h": "6. Confirmation, signalement et remboursement",
         "p": [
           "L’intervenant déclare la fin des travaux dans l’application. Le client dispose alors de 48 heures pour vérifier le travail et répondre : très bien, assez bon ou insatisfait.",
-          "« Très bien » ou « Assez bon » vaut acceptation du travail et affiche un code à 4 chiffres. Le client le remet à l’intervenant, qui le saisit pour recevoir son versement ; cette réponse compte aussi comme avis. Sans signalement dans les 48 heures, le versement est automatique, même sans code. Le client est averti dans l’application.",
-          "« Insatisfait » gèle aussitôt le versement. Le client explique ce qui ne va pas (travail non fait ou mal fait, heures ou matériel inexacts, dégât). Notre équipe entend les deux parties et répond sous {{delai_litige}}.",
+          "« Très bien » ou « Assez bon » vaut acceptation du travail et affiche un code à 4 chiffres. Le client le remet à l’intervenant, qui le saisit pour recevoir son versement ; cette réponse compte aussi comme avis. Sans signalement dans les 48 heures, le débit et le versement sont automatiques, même sans code. Le client est averti dans l’application.",
+          "« Insatisfait » suspend aussitôt le paiement. Le client explique ce qui ne va pas (travail non fait ou mal fait, heures ou matériel inexacts, dégât). Notre équipe entend les deux parties et répond sous {{delai_litige}}.",
           [
             "Problème non établi : l’intervenant est payé en totalité.",
-            "Problème partiel : le client est remboursé d’une partie du total payé et le versement à l’intervenant est réduit dans la même proportion.",
-            "Travail non réalisé ou inutilisable : le client est remboursé en totalité, frais de service compris."
+            "Problème partiel : le client ne paie qu’une partie du total et le versement à l’intervenant est réduit dans la même proportion.",
+            "Travail non réalisé ou inutilisable : le client ne paie rien, frais de service compris. Une somme déjà débitée est remboursée."
           ],
-          "Cette décision ne porte que sur les sommes gardées par Fabrico. Elle ne prive personne de ses droits : le client conserve ses recours contre l’intervenant après le versement, et chacun peut saisir le médiateur ou le juge."
+          "Cette décision ne porte que sur les sommes réservées ou gardées par Fabrico. Elle ne prive personne de ses droits : le client conserve ses recours contre l’intervenant après le versement, et chacun peut saisir le médiateur ou le juge."
         ]
       },
       {
         "h": "7. Annulation et droit de rétractation",
         "p": [
-          "Vous pouvez annuler gratuitement depuis l’application tant que vous n’avez pas payé de devis : le montant bloqué est aussitôt libéré. Après le paiement, contactez-nous à {{email}} pour annuler ; Fabrico ne facture pas de frais d’annulation.",
+          "Vous pouvez annuler gratuitement depuis l’application tant que vous n’avez pas accepté de devis. Ensuite, contactez-nous par la page Aide et contact pour annuler ; Fabrico ne facture pas de frais d’annulation.",
           "Vous disposez en principe d’un délai de rétractation de 14 jours. En réservant, vous demandez expressément que l’intervention ait lieu le jour même, avant la fin de ce délai.",
           "Une fois l’intervention entièrement réalisée, vous ne pouvez plus exercer ce droit (article L221-28 du Code de la consommation). Si vous vous rétractez pendant l’intervention, seule la partie déjà réalisée est due (article L221-25).",
           "Pour vous rétracter, écrivez à {{email}} avec ce modèle : « Je vous notifie ma rétractation du contrat portant sur l’intervention réservée le [date], au nom de [nom], à l’adresse [adresse]. Date et signature. »"
@@ -152,9 +150,9 @@ export const LEGAL_DOCS: Record<'mentions' | 'conditions' | 'confidentialite', L
           "L’intervenant est libre de se déclarer disponible ou non et d’accepter ou de refuser chaque mission, sans exclusivité ni obligation de volume.",
           "L’intervenant est seul responsable de ses obligations fiscales et sociales : il s’engage, lors de son inscription, à déclarer les revenus perçus via la plateforme conformément à la réglementation en vigueur (informations sur impots.gouv.fr et urssaf.fr). Fabrico ne réalise aucune déclaration pour son compte et ne demande pas de numéro SIRET pour s’inscrire.",
           "Comme la loi l’impose aux plateformes (article 242 bis du Code général des impôts), Fabrico informe l’intervenant de ses obligations, lui adresse chaque année un récapitulatif des sommes perçues et transmet ce récapitulatif à l’administration fiscale.",
-          "Le versement intervient par Stripe selon l’article 5 : main-d’œuvre facturée moins la commission de service Fabrico (20 %), plus la totalité du matériel. Il peut être réduit ou supprimé après un signalement fondé (article 6).",
-          "Un compte est suspendu automatiquement si la note moyenne passe sous 4 sur 5, à partir de cinq avis reçus. L’intervenant peut contester cette suspension auprès de {{email}}.",
-          "Toute suspension est motivée et communiquée par écrit à l’intervenant. Une personne de l’équipe réexamine la décision sur simple demande. Fabrico prévient les intervenants au moins 15 jours avant une modification de ces conditions."
+          "Le versement intervient par Stripe selon l’article 5 : main-d’œuvre facturée moins la commission de service Fabrico, plus la totalité du matériel. Il peut être réduit ou supprimé après un signalement fondé (article 6).",
+          "Un compte est suspendu automatiquement si la note moyenne passe sous 4 sur 5, à partir de cinq avis reçus. L’intervenant peut contester cette suspension par la page Aide et contact.",
+          "Fabrico peut bloquer un compte, suspendre une demande ou la supprimer en cas de doute sérieux, de fraude, de contenu illicite ou de manquement à ces conditions. La raison est envoyée par e-mail à la personne concernée. Elle peut répondre par la page Aide et contact, même sans accès à son compte, et une personne de l’équipe réexamine la décision. Fabrico prévient les intervenants au moins 15 jours avant une modification de ces conditions."
         ]
       },
       {
@@ -191,7 +189,7 @@ export const LEGAL_DOCS: Record<'mentions' | 'conditions' | 'confidentialite', L
         "h": "13. Paiement exclusivement via Fabrico",
         "p": [
           "Toute intervention obtenue grâce à Fabrico est réservée et payée sur Fabrico, y compris si le client et l’intervenant se recontactent pour une nouvelle intervention dans les 12 mois.",
-          "Pour le client, un paiement en dehors de la plateforme fait perdre toutes les protections du service : argent gardé jusqu’à confirmation, traitement des signalements, avis vérifiés et points de fidélité.",
+          "Pour le client, un paiement en dehors de la plateforme fait perdre toutes les protections du service : paiement après les travaux, traitement des signalements, avis vérifiés et points de fidélité.",
           "Pour l’intervenant, solliciter ou accepter un paiement en dehors de la plateforme pour un client rencontré via Fabrico est un manquement aux présentes conditions : il peut entraîner la suspension puis la fermeture du compte."
         ]
       },
@@ -244,7 +242,7 @@ export const LEGAL_DOCS: Record<'mentions' | 'conditions' | 'confidentialite', L
             "Paiement : montants, dates, référence de transaction, remboursements. Votre numéro de carte est traité uniquement par Stripe.",
             "Notifications : identifiant technique de l’appareil si vous activez les alertes.",
             "Programme de fidélité : historique de vos points et des réductions utilisées.",
-            "Signalements : motif, photos et décision."
+            "Signalements et messages au support : adresse e-mail, motif, réponse et décision, y compris le blocage d’un compte ou la suppression d’une demande."
           ],
           "Les données de compte, d’adresse et de paiement sont nécessaires au service : sans elles, une intervention ne peut pas être réservée. Les photos, les notifications et la position de votre appareil sont facultatives."
         ]

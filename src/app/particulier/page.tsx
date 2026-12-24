@@ -2,7 +2,7 @@ import Link from 'next/link'
 import Page from '@/components/Page'
 import { getCategories } from '@/lib/catalog'
 import { insuranceActive } from '@/lib/launch'
-import { formatEuros } from '@/lib/money'
+import { clientHourly, formatEuros } from '@/lib/money'
 
 export const metadata = { title: "Particulier" }
 
@@ -20,7 +20,7 @@ export default async function Particulier() {
         <h1 className="display mt-7 text-[2.65rem] lg:text-6xl">Un bricoleur chez vous aujourd’hui.</h1>
         <p className="mt-4 text-lg text-mute">
           Fuite sous l’évier, lame de parquet, meuble à monter, luminaire à changer.
-          25 €/h de main-d’œuvre, frais affichés avant de payer. L’argent est gardé par Fabrico jusqu’à votre confirmation.
+          Publier votre demande est gratuit. Vous payez une fois le travail fait.
         </p>
         <Link href="/reserver" className="btn-primary mt-7 sm:w-auto sm:px-8">Réserver une intervention</Link>
       </section>
@@ -36,7 +36,7 @@ export default async function Particulier() {
                   <p className="font-semibold">{c.name}</p>
                   <p className="mt-1 text-sm text-mute">{c.description}</p>
                 </div>
-                <div className="shrink-0 text-right"><p className="font-bold">{formatEuros(c.hourly_rate_cents)}/h</p><p className="text-xs text-mute">+ 20 % de frais</p></div>
+                <div className="shrink-0 text-right"><p className="font-bold">{formatEuros(clientHourly(c.hourly_rate_cents))}/h</p></div>
               </Link>
             </li>
           ))}
@@ -45,7 +45,7 @@ export default async function Particulier() {
           Gros œuvre, gaz, tableau électrique et travaux en hauteur ne sont pas proposés.
         </p>
         <p className="mt-2 text-sm text-mute">
-          Tarif : 25 €/h de main-d’œuvre + 20 % de frais de service et de mise en relation, 1 h minimum. Le matériel éventuel est refacturé au prix du ticket.
+          Prix tout compris, 1 h minimum. Le matériel éventuel est compté au prix d’achat.
         </p>
       </section>
 
@@ -53,10 +53,10 @@ export default async function Particulier() {
         <h2 className="text-xl font-bold">Comment ça se passe</h2>
         <ol className="mt-4 space-y-5">
           {[
-            ['Décrivez le problème', 'Deux ou trois photos suffisent. Vous voyez le tarif horaire avant de réserver.'],
+            ['Décrivez le problème', 'Deux ou trois photos suffisent. C’est gratuit, sans carte bancaire.'],
             ['Un intervenant proche accepte', 'Vous échangez avec lui dans l’app jusqu’à son arrivée.'],
-            ['Vous acceptez le devis sur place', 'Vous payez Fabrico d’un glissement, avant les travaux.'],
-            ['Votre code débloque son argent', 'À la fin, vous dites si tout va bien. Sinon, l’argent reste gardé.'],
+            ['Vous acceptez le devis sur place', 'Le montant est réservé sur votre carte, sans être débité.'],
+            ['Vous payez quand c’est réparé', 'Vous dites si tout va bien et donnez votre code. Sinon, le paiement est suspendu.'],
           ].map(([t, d], i) => (
             <li key={t} className="flex gap-4">
               <span className="display grid h-10 w-10 shrink-0 place-items-center rounded-full bg-hiviz text-lg text-night">{i + 1}</span>

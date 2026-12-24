@@ -13,7 +13,7 @@ export default function Estimator({ services, cta }: {
   const [wanted, setWanted] = useState(1)
   const s = services.find((x) => x.slug === slug) ?? services[0]
   const hours = Math.min(Math.max(wanted, s.min), s.max)
-  const p = clientPrice(s.rate, hours, s.min)
+  const { total } = clientPrice(s.rate, hours, s.min)
   const step = (d: number) => setWanted(Math.min(Math.max(hours + d, s.min), s.max))
   const round = 'grid h-12 w-12 shrink-0 place-items-center rounded-full bg-night text-2xl font-bold text-ink disabled:opacity-40'
 
@@ -34,12 +34,10 @@ export default function Estimator({ services, cta }: {
           <button type="button" className={round} onClick={() => step(0.5)} disabled={hours >= s.max} aria-label="Plus 30 minutes">+</button>
         </div>
         <dl className="mt-5 space-y-2 border-t-2 border-dashed border-night/40 pt-4">
-          <div className="flex justify-between gap-4"><dt>Main-d’œuvre</dt><dd className="font-semibold tabular-nums">{formatEuros(p.labor)}</dd></div>
-          <div className="flex justify-between gap-4"><dt>Frais de service (20 %)</dt><dd className="font-semibold tabular-nums">{formatEuros(p.serviceFee)}</dd></div>
-          <div className="flex items-baseline justify-between gap-4 pt-1"><dt className="font-bold">Total estimé</dt><dd className="display text-4xl tabular-nums">{formatEuros(p.total)}</dd></div>
+          <div className="flex items-baseline justify-between gap-4 "><dt className="font-bold">Total estimé</dt><dd className="display text-4xl tabular-nums">{formatEuros(total)}</dd></div>
         </dl>
         <Link href={`/reserver?c=${s.slug}&h=${hours}`} className="btn mt-5 bg-night text-ink hover:bg-concrete">{cta}</Link>
-        <p className="mt-3 text-center text-sm">Seules les heures réelles sont facturées, hors matériel éventuel.</p>
+        <p className="mt-3 text-center text-sm">Tout compris, hors matériel éventuel. Vous payez après les travaux.</p>
       </div>
     </section>
   )

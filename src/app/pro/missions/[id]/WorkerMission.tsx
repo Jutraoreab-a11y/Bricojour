@@ -70,7 +70,7 @@ export default function WorkerMission({ mission: m, clientName, chatOpen, hasRev
       {m.status === 'matched' && (
         <div className="mt-6">
           <ActionButton missionId={m.id} action="start" label="Je suis sur place" className="btn-primary" />
-          <p className="mt-2 text-center text-xs text-mute">Ensuite : vous regardez, vous envoyez le devis, le client paie, vous travaillez.</p>
+          <p className="mt-2 text-center text-xs text-mute">Ensuite : vous regardez, vous envoyez le devis, le client l’accepte, vous travaillez.</p>
         </div>
       )}
 
@@ -79,7 +79,7 @@ export default function WorkerMission({ mission: m, clientName, chatOpen, hasRev
           <h2 className="text-xl font-bold">{pending.kind === 'initial' ? 'Devis envoyé' : 'Supplément envoyé'}</h2>
           <div className="sheet mt-3 text-sm">
             <p className="font-semibold">En attente du client, sur son téléphone.</p>
-            <p className="mt-1 text-mute">{pending.kind === 'initial' ? 'Ne commencez pas avant son paiement : cette page se met à jour toute seule.' : 'Le supplément compte seulement s’il l’accepte.'}</p>
+            <p className="mt-1 text-mute">{pending.kind === 'initial' ? 'Ne commencez pas avant son accord : cette page se met à jour toute seule.' : 'Le supplément compte seulement s’il l’accepte.'}</p>
             <p className="mt-3 border-t border-line pt-3">Pour vous : <strong>{formatEuros(pending.net_amount)}</strong></p>
           </div>
           <div className="mt-3"><ActionButton missionId={m.id} action="withdraw_quote" label="Retirer et modifier" className="btn-ghost" /></div>
@@ -89,7 +89,7 @@ export default function WorkerMission({ mission: m, clientName, chatOpen, hasRev
       {m.status === 'in_progress' && !pending && !extra && (
         <section className="mt-6">
           <h2 className="text-xl font-bold">Votre devis</h2>
-          <p className="mb-3 mt-1 text-sm text-mute">Regardez le problème avec le client, puis indiquez le temps et le matériel. Il paie avant que vous commenciez.</p>
+          <p className="mb-3 mt-1 text-sm text-mute">Regardez le problème avec le client, puis indiquez le temps et le matériel. Son montant est garanti sur sa carte avant que vous commenciez.</p>
           {last?.status === 'refused' && <p className="error mb-3">Le client a refusé le devis précédent. Parlez-en avec lui, puis envoyez un nouveau montant.</p>}
           <QuoteEditor missionId={m.id} extra={false} rateCents={m.hourly_rate_cents} minHours={minHours} maxHours={maxHours}
             startHours={Math.min(maxHours, Math.max(minHours, Number(last?.hours ?? m.estimated_hours)))} onSent={() => setEditing(false)} />
@@ -99,8 +99,8 @@ export default function WorkerMission({ mission: m, clientName, chatOpen, hasRev
       {m.status === 'in_progress' && !pending && extra && (
         <section className="mt-6">
           <div className="sheet border-2 border-ok/40">
-            <p className="font-bold text-ok">Le client a payé. Vous pouvez travailler.</p>
-            <p className="mt-1 text-sm text-mute">Fabrico garde vos {formatEuros(net)}. Vous les débloquez avec le code du client, à la fin.</p>
+            <p className="font-bold text-ok">Devis accepté. Vous pouvez travailler.</p>
+            <p className="mt-1 text-sm text-mute">Vos {formatEuros(net)} sont garantis sur la carte du client. Vous êtes payé à la fin, avec son code.</p>
           </div>
           {last?.status === 'refused' && !editing && <p className="error mt-3">Le client a refusé le supplément.</p>}
           {editing ? (
@@ -152,7 +152,7 @@ export default function WorkerMission({ mission: m, clientName, chatOpen, hasRev
               {q.kind === 'extra' && <p className="font-semibold">Supplément</p>}
               {q.labor_amount > 0 && <>
                 <div className="flex justify-between gap-4"><dt className="text-mute">{formatHours(Number(q.hours))} × {formatEuros(m.hourly_rate_cents)}</dt><dd>{formatEuros(q.labor_amount)}</dd></div>
-                <div className="flex justify-between gap-4"><dt className="text-mute">{PROVIDER_FEE_LABEL} (20 %)</dt><dd>− {formatEuros(q.platform_fee_provider)}</dd></div>
+                <div className="flex justify-between gap-4"><dt className="text-mute">{PROVIDER_FEE_LABEL} (10 %)</dt><dd>− {formatEuros(q.platform_fee_provider)}</dd></div>
               </>}
               {expenses.filter((e) => e.quote_id === q.id).map((e) => <div key={e.id} className="flex justify-between gap-4"><dt className="min-w-0 break-words text-mute">{e.label}</dt><dd className="shrink-0">+ {formatEuros(e.amount_cents)}</dd></div>)}
             </dl>

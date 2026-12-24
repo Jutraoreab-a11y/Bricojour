@@ -13,6 +13,7 @@ export const metadata = { title: 'Espace pro' }
 export default async function Pro() {
   const { supabase, user } = await getSessionUser()
   const { data: me } = await supabase.from('users').select('*').eq('id', user!.id).single()
+  if (me?.role === 'admin') redirect('/admin')
   if (me?.role !== 'worker') redirect('/client/dashboard')
 
   const ready = me.worker_status === 'active' && me.kyc_status === 'verified'
@@ -21,7 +22,7 @@ export default async function Pro() {
     supabase.from('missions').select('id, title, status, categories(name)')
       .eq('worker_id', user!.id).in('status', ['matched', 'in_progress', 'awaiting_validation', 'disputed'])
       .order('matched_at', { ascending: false }),
-    supabase.from('missions').select('id, title, status, is_test, worker_payout_cents, validated_at, categories(name)')
+    supabase.from('missions').select('id, title, status, is_test, validated_at, categories(name)')
       .eq('worker_id', user!.id).eq('status', 'completed').order('validated_at', { ascending: false }).limit(10),
     supabase.from('provider_transactions').select('mission_id, status, payout_amount, captured_at, released_at, transferred_at, is_test'),
     supabase.from('worker_categories').select('status').eq('worker_id', user!.id),
@@ -33,7 +34,7 @@ export default async function Pro() {
   const sum = (keep: (p: ProviderPayment) => boolean) => money.filter(keep).reduce((s, p) => s + p.payout_amount, 0)
   const payoutOf = new Map(all.map((p) => [p.mission_id, p.payout_amount]))
   const wallet = [
-    { label: 'En attente du client', hint: 'Gardé par Fabrico', value: sum((p) => !p.released_at) },
+    { label: 'En attente du client', hint: 'Garanti sur sa carte', value: sum((p) => !p.released_at) },
     { label: 'Versement en cours', hint: 'Accord donné', value: sum((p) => !!p.released_at && !p.transferred_at) },
     { label: 'Déjà versé', hint: 'Commission déduite', value: sum((p) => !!p.transferred_at) },
   ]
@@ -76,7 +77,7 @@ export default async function Pro() {
               {((done ?? []) as unknown as Mission[]).map((m) => (
                 <li key={m.id}>
                   <Link href={`/pro/missions/${m.id}`} className="flex justify-between gap-3 py-3 text-sm">
-                    <span>{m.title}</span><span className="shrink-0 font-semibold">{m.is_test ? 'Test' : formatEuros(payoutOf.get(m.id) ?? m.worker_payout_cents)}</span>
+                    <span>{m.title}</span><span className="shrink-0 font-semibold">{m.is_test ? 'Test' : formatEuros(payoutOf.get(m.id) ?? 0)}</span>
                   </Link>
                 </li>
               ))}
@@ -95,7 +96,7 @@ export default async function Pro() {
       </div>
 
       {me.worker_status === 'suspended' && (
-        <p className="error mt-5">Votre compte est suspendu : votre note moyenne est passée sous 4/5. Contactez le support pour en discuter.</p>
+        <p className="error mt-5">Votre compte est suspendu : votre note moyenne est passée sous 4/5. <Link href="/aide" className="underline">Écrivez-nous</Link> pour en discuter.</p>
       )}
       {!ready && me.worker_status !== 'suspended' && (
         <div className="sheet mt-5">

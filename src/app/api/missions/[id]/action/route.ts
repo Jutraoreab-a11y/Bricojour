@@ -7,7 +7,7 @@ import { formatEuros } from '@/lib/money'
 import { MAX_EXPENSES, PROTECTION_HOURS } from '@/lib/config'
 import { errorMessage, isUuid, json, logError, rateLimited, tooMany } from '@/lib/http'
 
-const JUST_PAID = 'Le client vient de payer ce devis. La page se met à jour.'
+const JUST_PAID = 'Le client vient d’accepter ce devis. La page se met à jour.'
 const UNLOCK_MESSAGE: Record<string, string> = {
   faux: 'Ce n’est pas le bon code. Redemandez-le au client.',
   bloque: 'Trop d’essais. Réessayez dans 15 minutes.',
@@ -49,7 +49,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   }
   const answerPayment = async (r: PayResult, kind: string) => {
     if (r.state === 'gone') return json({ ok: false, message: 'Ce devis a changé. Vérifiez le nouveau montant.' }, 409)
-    if (r.state === 'paid') await toWorker(kind === 'initial' ? 'Devis payé' : 'Supplément payé', 'Fabrico garde l’argent. Vous pouvez travailler.')
+    if (r.state === 'paid') await toWorker(kind === 'initial' ? 'Devis accepté' : 'Supplément accepté', 'Le montant est garanti sur la carte du client. Vous pouvez travailler.')
     return json({ ok: true, ...r })
   }
 
@@ -104,7 +104,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       case 'refuse_quote': {
         const q = await ownQuote()
         if (!q) return json({ ok: false, message: 'Devis introuvable.' }, 404)
-        if (!(await closeQuotePayment(id))) return json({ ok: false, message: 'Ce devis est déjà payé.' }, 409)
+        if (!(await closeQuotePayment(id))) return json({ ok: false, message: 'Ce devis est déjà accepté.' }, 409)
         const { error } = await supabase.rpc('refuse_quote', { p_quote_id: q.id })
         if (error) throw error
         await toWorker(q.kind === 'initial' ? 'Devis refusé' : 'Supplément refusé', 'Parlez-en avec le client, puis envoyez un nouveau montant si besoin.')
@@ -112,7 +112,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       }
       case 'finish':
         await call('finish_mission')
-        await toClient('C’est terminé ?', `Dites si tout va bien : votre code débloque le paiement. Sans réponse, il part dans ${PROTECTION_HOURS} h.`)
+        await toClient('C’est terminé ?', `Dites si tout va bien : votre code déclenche le paiement. Sans réponse, il part dans ${PROTECTION_HOURS} h.`)
         return json({ ok: true })
       case 'confirm':
         await call('confirm_mission', { p_level: body.level, p_comment: typeof body.comment === 'string' ? body.comment : null })
@@ -123,16 +123,16 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         if (result !== 'ok') return json({ ok: false, message: UNLOCK_MESSAGE[result] ?? 'Code refusé.' }, 400)
         // L'accord est acquis en base ; en cas d'échec bancaire, la tâche planifiée retente.
         await settleMission(id).catch((e) => logError(`paiement ${id}`, e))
-        await toClient('Paiement débloqué', 'Votre intervenant est payé. Merci !')
+        await toClient('Paiement effectué', 'Votre carte est débitée et votre intervenant est payé. Merci !')
         return json({ ok: true })
       }
       case 'dispute':
-        if (isClient && !(await closeQuotePayment(id))) return json({ ok: false, message: 'Un supplément vient d’être payé. Vérifiez puis recommencez.' }, 409)
+        if (isClient && !(await closeQuotePayment(id))) return json({ ok: false, message: 'Un supplément vient d’être accepté. Vérifiez puis recommencez.' }, 409)
         await call('dispute_completion', { p_reason: typeof body.reason === 'string' ? body.reason : '' })
         await toWorker('Client insatisfait', 'Le versement est suspendu le temps que notre équipe examine la situation.')
         return json({ ok: true })
       case 'cancel':
-        if (isClient && !(await closeQuotePayment(id))) return json({ ok: false, message: 'Le devis est déjà payé.' }, 409)
+        if (isClient && !(await closeQuotePayment(id))) return json({ ok: false, message: 'Le devis est déjà accepté.' }, 409)
         await call('cancel_mission')
         await releasePayment(m.stripe_payment_intent_id)
         await toWorker('Mission annulée', `Le client a annulé « ${m.title} ».`)

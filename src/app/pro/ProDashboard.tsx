@@ -88,8 +88,8 @@ export default function ProDashboard({ available, address, radiusKm, skills, off
           </>
         ) : (
           <div className="flex items-center justify-between gap-3">
-            <p className="min-w-0 text-sm"><span className="block font-semibold">Ma zone : {radiusKm} km</span><span className="block truncate text-mute">{address ?? 'Point de départ à indiquer'}</span></p>
-            <button className="min-h-11 shrink-0 text-sm font-semibold text-plaster" onClick={() => setZoneOpen(true)}>Modifier</button>
+            <p className="min-w-0 text-sm"><span className="block font-semibold">Je me déplace jusqu’à {radiusKm} km</span><span className="block truncate text-mute">{address ?? 'Point de départ à indiquer'}</span></p>
+            <button className="min-h-11 shrink-0 text-sm font-semibold text-plaster" onClick={() => setZoneOpen(true)}>Changer le rayon</button>
           </div>
         )}
       </div>
@@ -129,7 +129,7 @@ export default function ProDashboard({ available, address, radiusKm, skills, off
                   return (
                     <dl className="mt-3 space-y-1 rounded-[12px] bg-concrete p-3 text-sm">
                       <div className="flex justify-between"><dt className="text-mute">Heures prévues ({formatHours(Number(o.estimated_hours))} × {formatEuros(o.hourly_rate_cents)})</dt><dd>{formatEuros(e.labor)}</dd></div>
-                      <div className="flex justify-between"><dt className="text-mute">Commission de service Fabrico (20 %)</dt><dd>− {formatEuros(e.fee)}</dd></div>
+                      <div className="flex justify-between"><dt className="text-mute">Commission de service Fabrico (10 %)</dt><dd>− {formatEuros(e.fee)}</dd></div>
                       <div className="flex justify-between font-bold"><dt>Estimation pour vous</dt><dd>{formatEuros(e.net)}</dd></div>
                       <p className="pt-1 text-xs text-mute">Sur place, vous fixez le temps et le matériel dans votre devis.</p>
                     </dl>

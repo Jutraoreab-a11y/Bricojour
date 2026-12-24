@@ -10,7 +10,7 @@ import SignedImage from '@/components/SignedImage'
 import Stars from '@/components/Stars'
 import StatusChip from '@/components/StatusChip'
 import TestBadge from '@/components/TestBadge'
-import { HOLD_CENTS, PROTECTION_HOURS } from '@/lib/config'
+import { PROTECTION_HOURS } from '@/lib/config'
 import { formatEuros } from '@/lib/money'
 import { CLIENT_STEPS, clientStepIndex, SLOT_LABEL } from '@/lib/status'
 import type { ClientPayment, ClientQuote, Expense, Mission, PublicProfile } from '@/lib/types'
@@ -63,16 +63,20 @@ export default function ClientMission({ mission: m, worker, chat, expenses, quot
       <div className="lg:mt-4 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-12">
       <div>
       {m.status === 'pending_payment' && (
-        <p className="sheet mt-6 text-sm">Votre banque n’a pas encore validé la carte. Vérifiez votre téléphone : cette page se met à jour toute seule. Si vous avez quitté le paiement, annulez cette demande et recommencez.</p>
+        <p className="sheet mt-6 text-sm">Cette demande n’a pas été publiée. Annulez-la et recommencez : il n’y a plus de carte à enregistrer.</p>
       )}
 
-      {m.status === 'searching' && (
+      {m.status === 'searching' && m.blocked_at && (
+        <div className="sheet mt-6 text-sm"><p className="font-semibold">Votre demande est suspendue par notre équipe.</p>{m.blocked_reason && <p className="mt-1 text-mute">{m.blocked_reason}</p>}<Link href="/aide" className="mt-3 inline-flex min-h-11 items-center font-semibold text-plaster underline">Nous écrire</Link></div>
+      )}
+
+      {m.status === 'searching' && !m.blocked_at && (
         <div className="mt-6">
           <PushBanner text="Activez les alertes pour savoir dès qu’un intervenant accepte." />
           <div className="sheet">
             <div className="tape -mx-5 -mt-5 mb-4 h-4 animate-pulse rounded-t-[20px]" aria-hidden />
             <p className="font-semibold">Les intervenants proches sont prévenus.</p>
-            <p className="mt-1 text-sm text-mute">Le premier qui accepte vient chez vous {SLOT_LABEL[m.slot].toLowerCase()}. Sans réponse dans les 4 heures, la demande est annulée{m.is_test ? '.' : ' et votre carte libérée.'}</p>
+            <p className="mt-1 text-sm text-mute">Le premier qui accepte vient chez vous {SLOT_LABEL[m.slot].toLowerCase()}. Sans réponse dans les 4 heures, la demande s’annule toute seule, sans frais.</p>
           </div>
         </div>
       )}
@@ -89,13 +93,13 @@ export default function ClientMission({ mission: m, worker, chat, expenses, quot
       )}
 
       {m.status === 'matched' && (
-        <p className="sheet mt-4 text-sm">Il arrive. Sur place, il regarde le problème et vous envoie son devis ici. Vous ne payez que si vous l’acceptez.</p>
+        <p className="sheet mt-4 text-sm">Il arrive. Sur place, il regarde le problème et vous envoie son devis ici. Rien n’est débité avant la fin des travaux.</p>
       )}
 
       {m.status === 'in_progress' && !pending && (
         <div className="sheet mt-4 text-sm">
           {paid.length ? (
-            <><p className="font-semibold">C’est payé : {formatEuros(paidTotal)} gardés par Fabrico.</p><p className="mt-1 text-mute">Votre intervenant travaille. Il ne recevra l’argent qu’avec votre code, à la fin.</p></>
+            <><p className="font-semibold">Devis accepté : {formatEuros(paidTotal)}{m.is_test ? '.' : ' réservés sur votre carte, non débités.'}</p><p className="mt-1 text-mute">Votre intervenant travaille. Vous payez à la fin, quand vous confirmez que tout va bien.</p></>
           ) : (
             <><p className="font-semibold">Votre intervenant est sur place.</p><p className="mt-1 text-mute">Montrez-lui le problème. Son devis s’affichera ici, avec le temps et le matériel prévus.</p></>
           )}
@@ -111,15 +115,15 @@ export default function ClientMission({ mission: m, worker, chat, expenses, quot
           <h2 className="text-xl font-bold">Votre code de fin</h2>
           <div className="sheet mt-3 text-center">
             <p className="display text-6xl tracking-[0.2em] text-hiviz" aria-label={`Code ${code.split('').join(' ')}`}>{code}</p>
-            <p className="mt-3 text-sm">Donnez ce code à votre intervenant : il débloque son paiement.</p>
-            {deadline && <p className="mt-1 text-sm text-mute">S’il ne le saisit pas, le versement part tout seul {deadline}.</p>}
+            <p className="mt-3 text-sm">Donnez ce code à votre intervenant : votre carte est alors débitée et il est payé.</p>
+            {deadline && <p className="mt-1 text-sm text-mute">S’il ne le saisit pas, le paiement part tout seul {deadline}.</p>}
           </div>
         </section>
       ) : (
         <section className="mt-6">
           <h2 className="text-xl font-bold">Travaux réalisés ?</h2>
           <p className="mb-3 mt-1 text-sm text-mute">
-            Vérifiez le travail avec votre intervenant, puis donnez votre avis.{deadline && <> Sans réponse avant <strong className="text-ink">{deadline}</strong>, il est payé automatiquement.</>}
+            Vérifiez le travail avec votre intervenant, puis donnez votre avis.{deadline && <> Sans réponse avant <strong className="text-ink">{deadline}</strong>, votre carte est débitée et il est payé.</>}
           </p>
           <SatisfactionForm missionId={m.id} />
         </section>
@@ -128,7 +132,7 @@ export default function ClientMission({ mission: m, worker, chat, expenses, quot
       {m.status === 'disputed' && (
         <div className="sheet mt-6 text-sm">
           <p className="font-semibold">Votre signalement est entre les mains de notre équipe.</p>
-          <p className="mt-1 text-mute">{formatEuros(payment?.gross_amount ?? paidTotal)} restent gardés par Fabrico : rien n’est versé à l’intervenant en attendant.</p>
+          <p className="mt-1 text-mute">Rien n’est versé à l’intervenant en attendant. {payment?.captured_at ? `Vos ${formatEuros(payment.gross_amount)} sont gardés par Fabrico jusqu’à la décision.` : 'Votre carte n’est pas débitée. Si l’examen dure, le montant réservé peut être débité et gardé par Fabrico jusqu’à la décision.'}</p>
           {m.dispute_reason && <p className="mt-3 whitespace-pre-line border-t border-line pt-3">{m.dispute_reason}</p>}
         </div>
       )}
@@ -136,10 +140,11 @@ export default function ClientMission({ mission: m, worker, chat, expenses, quot
       {m.status === 'cancelled' && (
         <div className="sheet mt-6 text-sm">
           <p>
-            {payment && payment.refund_amount > 0 && !m.is_test
+            {payment?.captured_at && payment.refund_amount > 0 && !m.is_test
               ? <><strong>{formatEuros(payment.refund_amount)} remboursés</strong> sur votre carte. Votre banque les affiche en général sous 5 à 10 jours.</>
-              : m.is_test ? 'Cette demande test est annulée.' : 'Cette demande est annulée. Votre carte est libérée, rien n’a été débité.'}
+              : m.is_test ? 'Cette demande test est annulée.' : 'Cette demande est annulée. Rien n’a été débité.'}
           </p>
+          {m.removed_reason && <p className="mt-3 whitespace-pre-line border-t border-line pt-3"><strong>Motif de notre équipe :</strong> {m.removed_reason}</p>}
           <Link href="/reserver" className="btn-primary mt-4">Refaire une demande</Link>
         </div>
       )}
@@ -148,7 +153,7 @@ export default function ClientMission({ mission: m, worker, chat, expenses, quot
         <div className="sheet mt-6">
           <p className="font-semibold text-ok">Terminé. Merci d’avoir utilisé Fabrico.</p>
           {payment && payment.refund_amount > 0 && (
-            <p className="mt-2 text-sm font-semibold text-ok">{formatEuros(payment.refund_amount)} vous ont été remboursés après votre signalement.</p>
+            <p className="mt-2 text-sm font-semibold text-ok">Après votre signalement, vous payez {formatEuros(payment.gross_amount - payment.refund_amount)} au lieu de {formatEuros(payment.gross_amount)}.</p>
           )}
           {pointsEarned > 0 && (
             <p className="mt-3 rounded-[12px] bg-ok/10 px-3 py-2 text-sm font-semibold text-ok">
@@ -160,7 +165,7 @@ export default function ClientMission({ mission: m, worker, chat, expenses, quot
 
       {paid.length > 0 && (
         <section className="mt-6">
-          <h2 className="text-xl font-bold">Ce que vous avez payé</h2>
+          <h2 className="text-xl font-bold">{m.status === 'completed' ? 'Ce que vous avez payé' : 'Votre devis accepté'}</h2>
           <div className="sheet mt-3">
             {paid.map((q, i) => (
               <div key={q.id} className={i ? 'mt-4 border-t border-line pt-4' : ''}>
@@ -190,15 +195,12 @@ export default function ClientMission({ mission: m, worker, chat, expenses, quot
             {m.photo_paths.map((p) => <SignedImage key={p} bucket="mission-photos" path={p} alt="Photo du problème" className="aspect-square w-full rounded-[12px]" />)}
           </div>
         )}
-        {!m.is_test && ['searching', 'matched'].includes(m.status) && (
-          <p className="mt-4 border-t border-line pt-4 text-sm text-mute">{formatEuros(HOLD_CENTS)} sont bloqués sur votre carte, sans être débités. Ils servent à payer le devis ou sont libérés.</p>
-        )}
       </section>
 
       {cancellable && (
         <div className="mt-8">
           <ActionButton missionId={m.id} action="cancel" label="Annuler la demande" className="btn-ghost"
-            confirmText={m.is_test ? 'Annuler cette demande test ?' : 'Annuler la demande et libérer votre carte ?'} />
+            confirmText="Annuler cette demande ?" />
         </div>
       )}
       </aside>

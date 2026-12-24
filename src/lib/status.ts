@@ -19,14 +19,14 @@ export const SLOT_LABEL = {
 } as const
 
 /** Étapes affichées au client, dans l'ordre. */
-export const CLIENT_STEPS = ['Demande', 'Intervenant', 'Devis payé', 'Travaux finis', 'Versement'] as const
+export const CLIENT_STEPS = ['Demande', 'Intervenant', 'Devis accepté', 'Travaux finis', 'Paiement'] as const
 
-export function clientStepIndex(status: MissionStatus, quotePaid: boolean) {
+export function clientStepIndex(status: MissionStatus, quoteAccepted: boolean) {
   switch (status) {
     case 'pending_payment': return -1
     case 'searching': return 0
     case 'matched': return 1
-    case 'in_progress': return quotePaid ? 2 : 1
+    case 'in_progress': return quoteAccepted ? 2 : 1
     case 'awaiting_validation':
     case 'disputed': return 3
     case 'completed': return 4

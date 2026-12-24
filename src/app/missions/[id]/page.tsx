@@ -2,8 +2,6 @@ import { notFound } from 'next/navigation'
 import Page from '@/components/Page'
 import AutoRefresh from '@/components/AutoRefresh'
 import { getSessionUser } from '@/lib/supabase/server'
-import { syncHold } from '@/lib/payments'
-import { logError } from '@/lib/http'
 import type { ClientPayment, ClientQuote, Expense, Mission, PublicProfile } from '@/lib/types'
 import ClientMission from './ClientMission'
 import { getCompany } from '@/lib/launch'
@@ -11,15 +9,8 @@ import { getCompany } from '@/lib/launch'
 export default async function MissionPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const { supabase, user } = await getSessionUser()
-  const read = () => supabase.from('missions').select('*, categories(name, max_hours)').eq('id', id).maybeSingle()
-  let { data: mission } = await read()
+  const { data: mission } = await supabase.from('missions').select('*, categories(name, max_hours)').eq('id', id).maybeSingle()
   if (!mission || mission.client_id !== user!.id) notFound()
-  if (mission.status === 'pending_payment') {
-    // L'avis de Stripe peut tarder : on vérifie la carte nous-mêmes.
-    await syncHold(id).catch((e) => logError(`carte ${id}`, e))
-    mission = (await read()).data ?? mission
-  }
-
   const [{ data: worker }, { data: chat }, { data: expenses }, { data: quotes }, { data: code }, { data: earned }, { data: payment }] = await Promise.all([
     mission.worker_id
       ? supabase.from('public_profiles').select('*').eq('id', mission.worker_id).maybeSingle()

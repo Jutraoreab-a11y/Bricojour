@@ -7,7 +7,7 @@ import { missionAction } from '@/components/ActionButton'
 const LEVELS = [
   { id: 'tres_bien', label: 'Très bien', hint: 'Tout est réparé, je suis content.' },
   { id: 'assez_bon', label: 'Assez bon', hint: 'Le travail est fait, quelques détails.' },
-  { id: 'insatisfait', label: 'Insatisfait', hint: 'Il y a un problème : l’argent reste bloqué.' },
+  { id: 'insatisfait', label: 'Insatisfait', hint: 'Il y a un problème : le paiement est suspendu.' },
 ] as const
 
 /** Fin des travaux : un avis satisfait crée le code, un avis insatisfait gèle l'argent. */
@@ -49,8 +49,8 @@ export default function SatisfactionForm({ missionId }: { missionId: string }) {
           <label htmlFor="avis" className="label mt-4">{bad ? 'Que s’est-il passé ?' : 'Un mot sur l’intervention (facultatif)'}</label>
           <textarea id="avis" className="field" rows={3} maxLength={1000} value={text} onChange={(e) => { setText(e.target.value); setError('') }} />
           <p className="mt-2 text-sm text-mute">{bad
-            ? 'Rien n’est versé à l’intervenant le temps que notre équipe examine la situation.'
-            : 'Vous recevez un code à 4 chiffres. Le donner à l’intervenant le paie : vérifiez bien le travail avant.'}</p>
+            ? 'Rien n’est payé à l’intervenant le temps que notre équipe examine la situation.'
+            : 'Vous recevez un code à 4 chiffres. Quand l’intervenant le saisit, votre carte est débitée : vérifiez bien le travail avant.'}</p>
         </>
       )}
       {error && <p className="error" role="alert">{error}</p>}
